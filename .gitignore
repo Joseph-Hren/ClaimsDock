@@ -45,3 +45,6 @@ previous-projects/
 
 # local session/tool settings, not app config
 .claude/
+
+*storybook.log
+storybook-static

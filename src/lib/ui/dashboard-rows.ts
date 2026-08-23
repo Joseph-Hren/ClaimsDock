@@ -71,9 +71,12 @@ function providerNameOf(claim: Claim): string {
  * row — factored out (2026-08-10) so the progressive-loading path
  * (buildDashboardRowsFromResults below) can build the exact same row shape
  * from a partial results set, not just buildDashboardRows' own
- * every-claim-present case.
+ * every-claim-present case. Exported (2026-08-22) so scripts/generate-
+ * storybook-fixture.ts can build one real, non-fabricated DashboardClaimRow
+ * from a live Pipeline run for Storybook's claim-data stories, using the
+ * exact same merge every other consumer does rather than a parallel copy.
  */
-function buildRow(claim: GeneratedClaim, result: PipelineClaimResult, registry: ClaimNumberRegistry): DashboardClaimRow {
+export function buildRow(claim: GeneratedClaim, result: PipelineClaimResult, registry: ClaimNumberRegistry): DashboardClaimRow {
   const missingFieldIsMaterial =
     result.category === 'missing-data' ? result.missing_fields.some((f) => f.material) : undefined;
   const isAutoApproved =

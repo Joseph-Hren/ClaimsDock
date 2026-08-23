@@ -1,0 +1,14 @@
+/* Maps the same --font-* variable names tokens.css expects (originally set
+   by next/font/google on <html> in the real app's layout.tsx) to real Google
+   Fonts loaded via a plain <link> in preview-head.html — Storybook's own
+   Vite-based preview doesn't go through Next's font pipeline, so next/font
+   itself isn't available here. tokens.css's own fallback chains (e.g.
+   `var(--font-lora), Georgia, serif`) already degrade gracefully if a font
+   fails to load, but real fonts are worth the small extra setup for how this
+   actually looks in the Storybook build. */
+:root {
+  --font-lora: 'Lora', Georgia, serif;
+  --font-karla: 'Karla', system-ui, sans-serif;
+  --font-outfit: 'Outfit', system-ui, sans-serif;
+  --font-ibm-plex-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}

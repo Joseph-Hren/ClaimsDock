@@ -29,7 +29,23 @@ const COPY: Record<ToastKind, { text: string; Icon: typeof InfoIconGlyph }> = {
   complete: { text: 'Pipeline evaluation complete. All claims have loaded.', Icon: AutoApprovedIcon },
 };
 
-export default function LoadingToast({ kind, onDismissed }: { kind: ToastKind; onDismissed: () => void }) {
+/**
+ * The two progressive-loading banners — pushes page content down (a real
+ * height transition, not an overlay) rather than floating on top of it.
+ * Plays its own fixed lifecycle once mounted: a 0.6s delay, slide in over
+ * 0.8s, hold for kind's own duration (12s loading / 10s complete), then
+ * slide out over 0.8s and call onDismissed — or dismiss immediately on a
+ * manual click, skipping whatever hold time was left.
+ */
+export default function LoadingToast({
+  /** 'loading' shows while a visitor's own load is still partial; 'complete'
+   *  fires once when it finishes — see Dashboard.tsx for how each is
+   *  triggered off real progressive-loading state, not a timer. */
+  kind,
+  /** Called once the exit animation finishes — the caller owns whether
+   *  that means unmounting this instance or something else. */
+  onDismissed,
+}: { kind: ToastKind; onDismissed: () => void }) {
   const [phase, setPhase] = useState<Phase>('hidden');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const onDismissedRef = useRef(onDismissed);

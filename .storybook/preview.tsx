@@ -10,6 +10,11 @@ import './fonts.css';
 // every component's CSS actually keys off (applied below, via a decorator,
 // instead of the real app's own localStorage-read init script).
 const preview: Preview = {
+  // Applies to every story globally — generates a Docs page (with "Show
+  // code" under each embedded story) for every component automatically,
+  // rather than needing tags: ['autodocs'] added to each of the 17 story
+  // files individually.
+  tags: ['autodocs'],
   parameters: {
     controls: {
       matchers: {

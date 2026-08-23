@@ -13,12 +13,25 @@ function ChevronIcon({ direction }: { direction: 'left' | 'right' | 'down' }) {
   );
 }
 
+/**
+ * Standard numbered pagination — page numbers collapse to an ellipsis
+ * beyond 5 pages, always keeping page 1, the last page, and a window
+ * around the current one visible.
+ */
 export default function Pagination({
+  /** 0-indexed internally (page 0 is "page 1" on screen) — matches how the
+   *  underlying claims array is actually sliced; every on-screen number
+   *  adds 1 back before rendering. */
   page,
   pageCount,
+  /** One of 10/20/50 — the only sizes the Items-per-page control offers. */
   pageSize,
+  /** Total row count across all pages, before slicing — drives both the
+   *  "Showing X–Y of total" text and pageCount's own upper bound. */
   total,
   onPageChange,
+  /** Also resets to page 0 at the call site — changing page size while deep
+   *  on a later page could otherwise land on a page that no longer exists. */
   onPageSizeChange,
 }: {
   page: number;

@@ -55,7 +55,18 @@ const CONFIDENCE_VARIANT: Record<ConfidenceTier, { color: Color }> = {
   Uncertain: { color: 'red' },
 };
 
-export function StatusBadge({ status, isAutoApproved, className }: { status: ClaimStatus; isAutoApproved?: boolean; className?: string }) {
+/**
+ * Renders one of the eight claim-status values, colored/iconed per
+ * STATUS_VARIANT above. isAutoApproved doesn't add a ninth status — it only
+ * changes Resolved's own icon/label, distinguishing "the system approved
+ * this with no human click" from "a human approved or otherwise closed it."
+ */
+export function StatusBadge({
+  status,
+  /** Only meaningful when status is 'Resolved' — ignored for every other status. */
+  isAutoApproved,
+  className,
+}: { status: ClaimStatus; isAutoApproved?: boolean; className?: string }) {
   const variant = STATUS_VARIANT[status];
   const Icon = status === 'Resolved' && isAutoApproved ? AutoApprovedIcon : variant.icon;
   const label = status === 'Resolved' ? (isAutoApproved ? 'Resolved: auto-approved' : 'Resolved: approved') : variant.label;
@@ -67,6 +78,7 @@ export function StatusBadge({ status, isAutoApproved, className }: { status: Cla
   );
 }
 
+/** One of four severity bands — Low/Moderate/High/Critical — a computed value (dollar amount, SLA proximity, disputed-medical-necessity), never set directly by a human. */
 export function SeverityBadge({ severity, className }: { severity: SeverityBand; className?: string }) {
   const variant = SEVERITY_VARIANT[severity];
   const Icon = variant.icon;
@@ -78,6 +90,12 @@ export function SeverityBadge({ severity, className }: { severity: SeverityBand;
   );
 }
 
+/**
+ * Call 2's own judgment of how much the evidence actually supports the
+ * category Call 1 proposed. confidence is null specifically for
+ * complex-math claims — Call 2 never runs for that category at all, so
+ * this renders a plain em dash rather than a fifth, fabricated tier.
+ */
 export function ConfidenceBadge({ confidence, className }: { confidence: ConfidenceTier | null; className?: string }) {
   if (!confidence) {
     return <span className={`${styles.badge} ${styles.violet} ${className ?? ''}`}>&mdash;</span>;

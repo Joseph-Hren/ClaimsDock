@@ -17,6 +17,13 @@ function ArrowIcon() {
 // commented out in ChatButton's return.
 // const legacyArrow = '↑';
 
+/**
+ * Anchor's own send button — distinct from the shared Button component
+ * (different shape/sizing, icon-only), since none of Button's four kinds
+ * fit a compact inline send affordance next to a text input. Spreads
+ * native button props straight through (onClick, disabled, aria-label),
+ * same as Button does.
+ */
 export default function ChatButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button className={styles.chat} {...props}>

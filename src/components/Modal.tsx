@@ -15,9 +15,21 @@ export function Shade({ z, closing, onClick }: { z: number; closing?: boolean; o
   return <div className={`${styles.shade} ${closing ? styles.closing : ''}`} style={{ zIndex: z }} onClick={onClick} />;
 }
 
+/**
+ * Positions whatever's inside it as the centered, animated overlay panel —
+ * the claim card, an action-confirm overlay, and the workflow diagram
+ * modal all render inside one of these rather than each implementing their
+ * own centering/animation. Meant to sit inside a positioned ancestor (see
+ * this file's own layout, e.g. Dashboard's .tableRegion), not the page root.
+ */
 export function ModalLayer({
+  /** Stacking order relative to whatever else is layered — the caller
+   *  decides this per situation (e.g. above or below the Shade) rather than
+   *  ModalLayer assuming a fixed position in the stack. */
   z,
   children,
+  /** The wider variant the claim card uses; every other overlay uses the
+   *  narrower default. */
   wide = false,
   closing = false,
 }: {

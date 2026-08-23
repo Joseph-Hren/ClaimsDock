@@ -15,7 +15,20 @@ function formatAmount(n: number): string {
   return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
-export default function MiniCard({ row, onOpenCard }: { row: DashboardClaimRow; onOpenCard?: () => void }) {
+/**
+ * Anchor's citation card — appears below an answer that references a claim
+ * not currently in view, so the adjuster can see status/severity/recommendation
+ * at a glance without leaving the panel, then open the full card if they want
+ * more. The whole card is one button (not a nested link), since "open the
+ * full card" is its only real action.
+ */
+export default function MiniCard({
+  row,
+  /** Omitted when there's nowhere sensible to navigate to (e.g. a
+   *  standalone Storybook story) — the card still renders, just without a
+   *  working click-through. */
+  onOpenCard,
+}: { row: DashboardClaimRow; onOpenCard?: () => void }) {
   return (
     <button className={styles.card} onClick={onOpenCard} aria-label={`Open full card for claim ${row.displayNumber}`}>
       <div className={styles.badgeRow}>

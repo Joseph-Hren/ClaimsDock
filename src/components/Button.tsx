@@ -4,6 +4,11 @@ import styles from './Button.module.css';
 export type ButtonKind = 'primary' | 'secondary' | 'primary-warning' | 'secondary-warning';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** primary = the recommended/default action in context; secondary = any
+   *  other available action; the two -warning variants are for destructive
+   *  actions (Deny) — primary-warning when Deny is itself the recommended
+   *  action, secondary-warning when it's just one of the other options.
+   *  Defaults to primary. */
   kind?: ButtonKind;
 }
 

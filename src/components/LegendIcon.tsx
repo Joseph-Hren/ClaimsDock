@@ -40,7 +40,21 @@ const KEY_TITLES = {
   confidence: 'AI confidence key',
 } as const;
 
-export default function LegendIcon({ kind, align = 'left' }: { kind: keyof typeof KEY_TITLES; align?: 'left' | 'right' }) {
+/**
+ * A small info glyph that opens a Popover explaining every value of one
+ * taxonomy (status, severity, or confidence) with its real badge rendered
+ * next to a plain-language description — so an adjuster never has to guess
+ * what a color or icon means. One LegendIcon per kind; the content is
+ * fully self-contained, not fed in as a prop, since the taxonomies
+ * themselves are fixed domain knowledge, not per-instance data.
+ */
+export default function LegendIcon({
+  kind,
+  /** Which edge the popover panel anchors from — 'right' for a legend
+   *  sitting near the table's own right edge, so the panel doesn't spill
+   *  off-screen. */
+  align = 'left',
+}: { kind: keyof typeof KEY_TITLES; align?: 'left' | 'right' }) {
   return (
     <Popover
       trigger="hover"

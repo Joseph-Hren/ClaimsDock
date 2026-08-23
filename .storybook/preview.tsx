@@ -16,6 +16,15 @@ const preview: Preview = {
   // files individually.
   tags: ['autodocs'],
   parameters: {
+    // Forces Overview to sort first regardless of alphabetical order — it's
+    // an ungrouped, top-level title specifically so it reads as the landing
+    // page, not a component group. Everything else falls back to the
+    // default (alphabetical) order.
+    options: {
+      storySort: {
+        order: ['Overview', '*'],
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

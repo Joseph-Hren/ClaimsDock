@@ -1,0 +1,107 @@
+import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+
+<Meta title="Overview" />
+
+# ClaimsDock Design System
+
+The component library behind [ClaimsDock](https://claimsdock.vercel.app), a medical-claims
+adjudication copilot prototype. Every component in this Storybook is the exact same source
+file the live app renders — nothing here is a separate documentation-only copy that could
+drift out of sync with what actually ships.
+
+Two sidebar groups: **Design System** (the reusable atoms — buttons, badges, toggles, icons)
+and **Claims** (components tied to real claim data — the claim card, its mini-card citation
+form, and the stat tiles).
+
+## Token architecture
+
+Every color below is read live from `tokens.css` via a real `var(--token)` reference, not a
+hardcoded hex — switch the **Style** or **Theme** control in the toolbar above and this
+whole page updates to match, the same way every component elsewhere in this Storybook does.
+No component here ever hardcodes a color, radius, or font — see this project's own build
+rules: *"adding a style or mode means adding one token block, not touching component code."*
+
+### Core UI colors
+
+<ColorPalette>
+  <ColorItem title="accent" subtitle="The one true accent — links, primary buttons, active states" colors={{ accent: 'var(--accent)', 'accent-ink': 'var(--accent-ink)' }} />
+  <ColorItem title="surfaces" subtitle="bg-page / bg-surface / bg-field / bg-header / bg-anchor" colors={{ page: 'var(--bg-page)', surface: 'var(--bg-surface)', field: 'var(--bg-field)', header: 'var(--bg-header)', anchor: 'var(--bg-anchor)' }} />
+  <ColorItem title="ink (text)" subtitle="ink-primary / ink-muted / ink-faint" colors={{ primary: 'var(--ink-primary)', muted: 'var(--ink-muted)', faint: 'var(--ink-faint)' }} />
+  <ColorItem title="borders" subtitle="border-strong / border-subtle / border-divider" colors={{ strong: 'var(--border-strong)', subtle: 'var(--border-subtle)', divider: 'var(--border-divider)' }} />
+</ColorPalette>
+
+### Status colors
+
+Semantic, never reused for anything else — good/warning/critical/info always mean the same
+thing everywhere they appear.
+
+<ColorPalette>
+  <ColorItem title="good" colors={{ bg: 'var(--status-good-bg)', text: 'var(--status-good-text)' }} />
+  <ColorItem title="warning" colors={{ bg: 'var(--status-warning-bg)', text: 'var(--status-warning-text)' }} />
+  <ColorItem title="critical" colors={{ bg: 'var(--status-critical-bg)', text: 'var(--status-critical-text)' }} />
+  <ColorItem title="info" colors={{ bg: 'var(--status-info-bg)', text: 'var(--status-info-text)' }} />
+</ColorPalette>
+
+### Badge colors
+
+Nine hues, each a fixed background/text pair — see `Badge.tsx`'s own `STATUS_VARIANT` /
+`SEVERITY_VARIANT` / `CONFIDENCE_VARIANT` tables for exactly which claim states map to which.
+
+<ColorPalette>
+  <ColorItem title="red" colors={{ bg: 'var(--badge-red-bg)', text: 'var(--badge-red-text)' }} />
+  <ColorItem title="flame" colors={{ bg: 'var(--badge-flame-bg)', text: 'var(--badge-flame-text)' }} />
+  <ColorItem title="amber" colors={{ bg: 'var(--badge-amber-bg)', text: 'var(--badge-amber-text)' }} />
+  <ColorItem title="yellow" colors={{ bg: 'var(--badge-yellow-bg)', text: 'var(--badge-yellow-text)' }} />
+  <ColorItem title="green" colors={{ bg: 'var(--badge-green-bg)', text: 'var(--badge-green-text)' }} />
+  <ColorItem title="blue" colors={{ bg: 'var(--badge-blue-bg)', text: 'var(--badge-blue-text)' }} />
+  <ColorItem title="violet" colors={{ bg: 'var(--badge-violet-bg)', text: 'var(--badge-violet-text)' }} />
+  <ColorItem title="lilac" colors={{ bg: 'var(--badge-lilac-bg)', text: 'var(--badge-lilac-text)' }} />
+  <ColorItem title="aqua" colors={{ bg: 'var(--badge-aqua-bg)', text: 'var(--badge-aqua-text)' }} />
+</ColorPalette>
+
+### Radius scale
+
+<div style={{ display: 'flex', gap: 24, alignItems: 'center', margin: '16px 0' }}>
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+    <div style={{ width: 64, height: 64, background: 'var(--accent)', borderRadius: 'var(--radius-sm)' }} />
+    <code>--radius-sm</code>
+  </div>
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+    <div style={{ width: 64, height: 64, background: 'var(--accent)', borderRadius: 'var(--radius-md)' }} />
+    <code>--radius-md</code>
+  </div>
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+    <div style={{ width: 64, height: 64, background: 'var(--accent)', borderRadius: 'var(--radius-lg)' }} />
+    <code>--radius-lg</code>
+  </div>
+</div>
+
+Radius scales dramatically across the three styles on purpose — Ledger stays sharp and
+document-like, Field goes almost fully rounded. Try switching the **Style** control above to
+see the same three boxes redraw.
+
+### Type
+
+`--font-heading` and `--font-body` both resolve to a different real Google Font per style
+(Lora for Ledger, Karla for Clinical, Outfit for Field); `--font-mono` stays IBM Plex Mono
+everywhere except Field, which uses Outfit for numbers too.
+
+<p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', margin: '8px 0' }}>Heading — var(--font-heading)</p>
+<p style={{ fontFamily: 'var(--font-body)', fontSize: '1rem', margin: '8px 0' }}>Body text — var(--font-body)</p>
+<p style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', margin: '8px 0' }}>Mono — var(--font-mono) — CLM-4821-039571</p>
+
+## Using these components outside Storybook
+
+Every component here assumes two things are already true in whatever page renders it —
+neither happens automatically, both had to be set up by hand for this Storybook itself
+(see `.storybook/preview.tsx`):
+
+1. **`tokens.css` is loaded.** Every component reads only `var(--token)` references, never a
+   hardcoded value — without the token definitions loaded somewhere upstream, everything
+   still renders, just with the browser's default fallback styling.
+2. **`data-style` and `data-theme` attributes are set** on an ancestor element (normally
+   `<html>` in the real app). These two attributes are what select *which* of the six
+   token sets actually applies.
+
+Beyond that, components are plain, self-contained React — import directly from
+`src/components/`, pass props, no required provider or context wrapper.

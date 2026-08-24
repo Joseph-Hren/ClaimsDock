@@ -1,6 +1,32 @@
-import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+import { Meta } from '@storybook/addon-docs/blocks';
+import { ThemeSync } from './ThemeSync';
 
 <Meta title="Overview" />
+
+<ThemeSync />
+
+export const swatchBox = {
+  width: 72,
+  height: 72,
+  borderRadius: 8,
+  border: '1px solid var(--border-subtle)',
+};
+
+export function SwatchRow({ items }) {
+  return (
+    <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: '16px 0 32px' }}>
+      {items.map(({ label, token }) => (
+        <div key={token} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: 96 }}>
+          <div style={{ ...swatchBox, background: `var(${token})` }} />
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+            <code style={{ fontSize: 11 }}>{token}</code>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 # ClaimsDock Design System
 
@@ -23,41 +49,62 @@ rules: *"adding a style or mode means adding one token block, not touching compo
 
 ### Core UI colors
 
-<ColorPalette>
-  <ColorItem title="accent" subtitle="The one true accent — links, primary buttons, active states" colors={{ accent: 'var(--accent)', 'accent-ink': 'var(--accent-ink)' }} />
-  <ColorItem title="surfaces" subtitle="bg-page / bg-surface / bg-field / bg-header / bg-anchor" colors={{ page: 'var(--bg-page)', surface: 'var(--bg-surface)', field: 'var(--bg-field)', header: 'var(--bg-header)', anchor: 'var(--bg-anchor)' }} />
-  <ColorItem title="ink (text)" subtitle="ink-primary / ink-muted / ink-faint" colors={{ primary: 'var(--ink-primary)', muted: 'var(--ink-muted)', faint: 'var(--ink-faint)' }} />
-  <ColorItem title="borders" subtitle="border-strong / border-subtle / border-divider" colors={{ strong: 'var(--border-strong)', subtle: 'var(--border-subtle)', divider: 'var(--border-divider)' }} />
-</ColorPalette>
+**Accent**
+
+<SwatchRow items={[
+  { label: 'accent', token: '--accent' },
+  { label: 'accent-ink', token: '--accent-ink' },
+]} />
+
+**Surfaces**
+
+<SwatchRow items={[
+  { label: 'bg-page', token: '--bg-page' },
+  { label: 'bg-surface', token: '--bg-surface' },
+  { label: 'bg-field', token: '--bg-field' },
+  { label: 'bg-header', token: '--bg-header' },
+  { label: 'bg-anchor', token: '--bg-anchor' },
+]} />
+
+**Ink (text)**
+
+<SwatchRow items={[
+  { label: 'ink-primary', token: '--ink-primary' },
+  { label: 'ink-muted', token: '--ink-muted' },
+  { label: 'ink-faint', token: '--ink-faint' },
+]} />
+
+**Borders**
+
+<SwatchRow items={[
+  { label: 'border-strong', token: '--border-strong' },
+  { label: 'border-subtle', token: '--border-subtle' },
+  { label: 'border-divider', token: '--border-divider' },
+]} />
 
 ### Status colors
 
 Semantic, never reused for anything else — good/warning/critical/info always mean the same
 thing everywhere they appear.
 
-<ColorPalette>
-  <ColorItem title="good" colors={{ bg: 'var(--status-good-bg)', text: 'var(--status-good-text)' }} />
-  <ColorItem title="warning" colors={{ bg: 'var(--status-warning-bg)', text: 'var(--status-warning-text)' }} />
-  <ColorItem title="critical" colors={{ bg: 'var(--status-critical-bg)', text: 'var(--status-critical-text)' }} />
-  <ColorItem title="info" colors={{ bg: 'var(--status-info-bg)', text: 'var(--status-info-text)' }} />
-</ColorPalette>
+{['good', 'warning', 'critical', 'info'].map((name) => (
+  <SwatchRow key={name} items={[
+    { label: `${name} bg`, token: `--status-${name}-bg` },
+    { label: `${name} text`, token: `--status-${name}-text` },
+  ]} />
+))}
 
 ### Badge colors
 
 Nine hues, each a fixed background/text pair — see `Badge.tsx`'s own `STATUS_VARIANT` /
 `SEVERITY_VARIANT` / `CONFIDENCE_VARIANT` tables for exactly which claim states map to which.
 
-<ColorPalette>
-  <ColorItem title="red" colors={{ bg: 'var(--badge-red-bg)', text: 'var(--badge-red-text)' }} />
-  <ColorItem title="flame" colors={{ bg: 'var(--badge-flame-bg)', text: 'var(--badge-flame-text)' }} />
-  <ColorItem title="amber" colors={{ bg: 'var(--badge-amber-bg)', text: 'var(--badge-amber-text)' }} />
-  <ColorItem title="yellow" colors={{ bg: 'var(--badge-yellow-bg)', text: 'var(--badge-yellow-text)' }} />
-  <ColorItem title="green" colors={{ bg: 'var(--badge-green-bg)', text: 'var(--badge-green-text)' }} />
-  <ColorItem title="blue" colors={{ bg: 'var(--badge-blue-bg)', text: 'var(--badge-blue-text)' }} />
-  <ColorItem title="violet" colors={{ bg: 'var(--badge-violet-bg)', text: 'var(--badge-violet-text)' }} />
-  <ColorItem title="lilac" colors={{ bg: 'var(--badge-lilac-bg)', text: 'var(--badge-lilac-text)' }} />
-  <ColorItem title="aqua" colors={{ bg: 'var(--badge-aqua-bg)', text: 'var(--badge-aqua-text)' }} />
-</ColorPalette>
+{['red', 'flame', 'amber', 'yellow', 'green', 'blue', 'violet', 'lilac', 'aqua'].map((name) => (
+  <SwatchRow key={name} items={[
+    { label: `${name} bg`, token: `--badge-${name}-bg` },
+    { label: `${name} text`, token: `--badge-${name}-text` },
+  ]} />
+))}
 
 ### Radius scale
 

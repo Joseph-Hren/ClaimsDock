@@ -65,8 +65,42 @@
   line-height: 1;
 }
 
+/* The 'complete' toast replacing an already-visible 'loading' one — the
+   green .coverIncoming layer slides DOWN from above (from the masthead's
+   own direction) over the frozen red .coverBase layer underneath it, rather
+   than either toast playing its own independent height-collapse/reopen.
+   Both are absolutely positioned within one 32px-tall stage so they can
+   occupy the exact same slot at once. */
+.coverStage {
+  position: relative;
+  height: 32px;
+  overflow: hidden;
+}
+
+.coverBase {
+  position: absolute;
+  inset: 0;
+}
+
+.coverIncoming {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-100%);
+  animation: coverSlideIn 0.8s ease forwards;
+}
+
+@keyframes coverSlideIn {
+  to {
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wrap {
     transition: none;
+  }
+  .coverIncoming {
+    animation: none;
+    transform: translateY(0);
   }
 }

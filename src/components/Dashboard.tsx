@@ -78,22 +78,24 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [diagramOpen, setDiagramOpen] = useState(false);
 
-  // Real progressive-loading toast state (2026-08-10) — replaces the prior
-  // 28s-delay simulation harness. The blue toast shows only if Dashboard
-  // first mounts mid-load (isComplete false at that moment); it dismisses on
-  // its own schedule (LoadingToast's own HOLD_MS), independent of the real
-  // pipeline's pace. The green toast is a real state-transition watcher, not
-  // a timer — it fires exactly when isComplete flips from false to true,
-  // whenever that actually happens (which may be before or after the blue
-  // toast has already dismissed itself). If isComplete is already true on
-  // first mount (a warm cache hit — nothing progressive actually happened
-  // from this visitor's perspective), neither toast shows at all.
-  const [showLoadingToast, setShowLoadingToast] = useState(() => !isComplete);
-  const [showCompleteToast, setShowCompleteToast] = useState(false);
+  // Real progressive-loading toast state (2026-08-10, revised 2026-08-27) —
+  // one persistent element, not two independently-mounted ones. The loading
+  // toast no longer auto-dismisses on a timer (LoadingToast's own persist
+  // rule for 'loading') — it stays up until either the user dismisses it or
+  // isComplete flips true. Flipping toastKind 'loading' -> 'complete' on
+  // this SAME mounted element is what LoadingToast reads as "still showing,
+  // replace it" (its own cover-slide transition) rather than a fresh
+  // entrance. If the user already dismissed loading before completion
+  // (toastKind back to null), flipping null -> 'complete' mounts a brand
+  // new element instead, which takes LoadingToast's normal standalone
+  // entrance — no special-casing needed here for that path, it falls out of
+  // plain React mount semantics. If isComplete is already true on first
+  // mount (a warm cache hit), neither toast ever shows.
+  const [toastKind, setToastKind] = useState<'loading' | 'complete' | null>(() => (isComplete ? null : 'loading'));
   const wasCompleteRef = useRef(isComplete);
   useEffect(() => {
     if (!wasCompleteRef.current && isComplete) {
-      setShowCompleteToast(true);
+      setToastKind('complete');
     }
     wasCompleteRef.current = isComplete;
   }, [isComplete]);
@@ -374,8 +376,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   return (
     <div className={styles.page}>
       <Masthead onOpenSettings={() => setSettingsOpen((o) => !o)} />
-      {showLoadingToast && <LoadingToast kind="loading" onDismissed={() => setShowLoadingToast(false)} />}
-      {showCompleteToast && <LoadingToast kind="complete" onDismissed={() => setShowCompleteToast(false)} />}
+      {toastKind && <LoadingToast kind={toastKind} onDismissed={() => setToastKind(null)} />}
       <SettingsPanel
         open={settingsOpen}
         style={style}

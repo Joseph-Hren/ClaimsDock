@@ -5,18 +5,20 @@ import styles from './LoadingToast.module.css';
 import { InfoIconGlyph, AutoApprovedIcon } from './BadgeIcons';
 
 // Timing spec, exact (2026-08-10): 0.6s delay before sliding into view over
-// 0.8s, then slides back out over 0.8s. Both toasts (loading and complete)
-// share this lifecycle — only the copy/color/icon/hold-duration differ.
+// 0.8s, then slides back out over 0.8s. Revised 2026-08-27: 'loading' no
+// longer auto-exits on a hold timer (see COMPLETE_HOLD_MS below) — it
+// persists until the user dismisses it or Dashboard flips kind to
+// 'complete'. That flip, on an already-visible instance, plays the 0.8s
+// "covering" transition instead of collapsing and reopening.
 const ENTER_DELAY_MS = 600;
 const SLIDE_MS = 800;
 
 export type ToastKind = 'loading' | 'complete';
-type Phase = 'hidden' | 'visible' | 'exiting';
+type Phase = 'hidden' | 'visible' | 'covering' | 'exiting';
 
-const HOLD_MS: Record<ToastKind, number> = {
-  loading: 12000,
-  complete: 10000,
-};
+// 'loading' has no entry — it never auto-exits on its own; see the
+// hold-timer effect below, which skips scheduling entirely for that kind.
+const COMPLETE_HOLD_MS = 10000;
 
 const COPY: Record<ToastKind, { text: string; Icon: typeof InfoIconGlyph }> = {
   // Icons deliberately reused from real badge usage, not a generic
@@ -29,38 +31,71 @@ const COPY: Record<ToastKind, { text: string; Icon: typeof InfoIconGlyph }> = {
   complete: { text: 'Pipeline evaluation complete. All claims have loaded.', Icon: AutoApprovedIcon },
 };
 
+function ToastContent({ kind }: { kind: ToastKind }) {
+  const { text, Icon } = COPY[kind];
+  return (
+    <div className={styles.left}>
+      <Icon size={16} />
+      <p className={styles.message}>{text}</p>
+    </div>
+  );
+}
+
 /**
- * The two progressive-loading banners — pushes page content down (a real
- * height transition, not an overlay) rather than floating on top of it.
- * Plays its own fixed lifecycle once mounted: a 0.6s delay, slide in over
- * 0.8s, hold for kind's own duration (12s loading / 10s complete), then
- * slide out over 0.8s and call onDismissed — or dismiss immediately on a
- * manual click, skipping whatever hold time was left.
+ * The progressive-loading banner — pushes page content down (a real height
+ * transition, not an overlay) rather than floating on top of it. 'loading'
+ * shows while a visitor's own load is still partial and stays up
+ * indefinitely; 'complete' fires once real completion happens and holds for
+ * 10s before sliding out — see Dashboard.tsx for how each is triggered off
+ * real progressive-loading state, not a timer.
+ *
+ * Dashboard renders one persistent element whose `kind` prop flips in place
+ * from 'loading' to 'complete' if the loading toast is still visible when
+ * completion happens — this component reads that in-place flip as "replace
+ * me," and plays a cover-slide transition (green sliding up over the still-
+ * visible red) instead of a fresh collapse-and-reopen entrance. If the user
+ * already dismissed loading before completion, Dashboard mounts a brand new
+ * element instead, which takes the normal standalone entrance below with no
+ * special-casing needed here.
  */
 export default function LoadingToast({
-  /** 'loading' shows while a visitor's own load is still partial; 'complete'
-   *  fires once when it finishes — see Dashboard.tsx for how each is
-   *  triggered off real progressive-loading state, not a timer. */
   kind,
   /** Called once the exit animation finishes — the caller owns whether
    *  that means unmounting this instance or something else. */
   onDismissed,
-}: { kind: ToastKind; onDismissed: () => void }) {
+}: {
+  kind: ToastKind;
+  onDismissed: () => void;
+}) {
   const [phase, setPhase] = useState<Phase>('hidden');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const onDismissedRef = useRef(onDismissed);
   onDismissedRef.current = onDismissed;
 
   useEffect(() => {
+    // phase here reflects whatever it was at the render this kind change
+    // caused — 'visible' means this same instance was already showing
+    // (must have been 'loading', which never auto-exits) and is now being
+    // told to become 'complete': replace it, don't collapse and reopen.
+    // Deliberately depends only on [kind], not [kind, phase] — the effect
+    // should fire exactly once per real kind change, not on every phase
+    // transition this same effect (or the hold-timer effect below) causes.
+    if (phase === 'visible' && kind === 'complete') {
+      setPhase('covering');
+      const t = setTimeout(() => setPhase('visible'), SLIDE_MS);
+      timers.current.push(t);
+      return () => clearTimeout(t);
+    }
     setPhase('hidden');
     const enter = setTimeout(() => setPhase('visible'), ENTER_DELAY_MS);
     timers.current = [enter];
     return () => timers.current.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- phase is read as a one-time snapshot at the moment kind changes, not a reactive dependency; only a real kind change should retrigger this.
   }, [kind]);
 
   useEffect(() => {
-    if (phase !== 'visible') return;
-    const t = setTimeout(() => setPhase('exiting'), HOLD_MS[kind]);
+    if (phase !== 'visible' || kind === 'loading') return;
+    const t = setTimeout(() => setPhase('exiting'), COMPLETE_HOLD_MS);
     timers.current.push(t);
     return () => clearTimeout(t);
   }, [phase, kind]);
@@ -73,28 +108,34 @@ export default function LoadingToast({
   }, [phase]);
 
   // Skips straight to the exit animation regardless of how long the toast
-  // has actually been visible — the hold-duration timer above is still
-  // pending at this point, but its effect's own cleanup (phase changing
-  // away from 'visible') cancels it before it can fire.
+  // has actually been visible — the hold-duration timer above (if any) is
+  // still pending at this point, but its effect's own cleanup (phase
+  // changing away from 'visible') cancels it before it can fire.
   function handleClose() {
     timers.current.forEach(clearTimeout);
     setPhase('exiting');
   }
 
-  const { text, Icon } = COPY[kind];
-
   return (
-    <div className={`${styles.wrap} ${styles[kind]} ${phase === 'visible' ? styles.shown : ''}`} role="status">
-      <div className={styles.inner}>
-        <div className={styles.left}>
-          <Icon size={16} />
-          <p className={styles.message}>{text}</p>
+    <div className={`${styles.wrap} ${phase !== 'hidden' ? styles.shown : ''}`} role="status">
+      {phase === 'covering' ? (
+        <div className={styles.coverStage}>
+          <div className={`${styles.inner} ${styles.loading} ${styles.coverBase}`}>
+            <ToastContent kind="loading" />
+          </div>
+          <div className={`${styles.inner} ${styles.complete} ${styles.coverIncoming}`}>
+            <ToastContent kind="complete" />
+          </div>
         </div>
-        <button className={styles.closeButton} onClick={handleClose} aria-label="Dismiss">
-          <span className={styles.closeLabel}>Dismiss</span>
-          <span className={styles.closeX}>×</span>
-        </button>
-      </div>
+      ) : (
+        <div className={`${styles.inner} ${styles[kind]}`}>
+          <ToastContent kind={kind} />
+          <button className={styles.closeButton} onClick={handleClose} aria-label="Dismiss">
+            <span className={styles.closeLabel}>Dismiss</span>
+            <span className={styles.closeX}>×</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

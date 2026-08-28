@@ -117,7 +117,7 @@ export default function LoadingToast({
   }
 
   return (
-    <div className={`${styles.wrap} ${phase !== 'hidden' ? styles.shown : ''}`} role="status">
+    <div className={`${styles.wrap} ${phase === 'visible' || phase === 'covering' ? styles.shown : ''}`} role="status">
       {phase === 'covering' ? (
         <div className={styles.coverStage}>
           <div className={`${styles.inner} ${styles.loading} ${styles.coverBase}`}>

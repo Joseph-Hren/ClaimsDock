@@ -757,6 +757,15 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>Claim card action buttons stay visible on short viewports</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">ClaimsCard.tsx · ClaimsCard.module.css — a three-part card: fixed top, scrolling middle, fixed footer</p>
+            <p>On a short viewport, a claim card's action buttons sat at the end of its scrolling section, so an adjuster had to scroll past the evidence and recommendation just to act. The card is now three parts. The top (header, badges, basic info, view toggle) stays fixed. The middle (Quick view, All fields or Audit log) is the only part that scrolls. A new footer holds the action buttons and never shrinks. Every button state lives in that footer: the four actions, undo, and request/cancel recoupment. On a tall viewport where the card fits, nothing changes visually.</p>
+            <p>The scrolling section also fades out at its bottom edge, but only while more content is below. It disappears once you reach the bottom, and it never appears on a card that doesn't scroll, since an always-on fade would look like a rendering bug on a card that already fits. The fade is a CSS mask rather than a colored gradient, so it works across all six style/mode combinations with no new tokens. It updates on scroll, on viewport resize and on view switches, since each of those can change whether anything is left to see.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>
@@ -827,7 +836,7 @@
   <div class="col">
     <p>Living document — updated alongside the build, not after it.</p>
     <p>Source: <a href="https://github.com/Joseph-Hren/ClaimsDock">github.com/Joseph-Hren/ClaimsDock</a></p>
-    <p>Prototype built with Claude Code · this page last updated August 14, 2026.</p>
+    <p>Prototype built with Claude Code · this page last updated November 14, 2026.</p>
   </div>
   </div>
 </footer>

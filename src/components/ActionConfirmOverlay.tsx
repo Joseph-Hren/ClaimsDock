@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './ActionConfirmOverlay.module.css';
+import { useScrollFade } from '../lib/ui/useScrollFade';
 import { Button } from './Button';
 import { checkRecommendationMismatch } from '../lib/humangate/mismatch';
 import { submitHumanAction, submitPostTerminalAction, addAuditNote } from '../lib/humangate/actions';
@@ -186,6 +187,23 @@ export default function ActionConfirmOverlay({
   const [fieldResults, setFieldResults] = useState<DenialJustificationCheckResult | null>(null);
   const [hasUsedAutoFill, setHasUsedAutoFill] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Deny's three-part layout (2026-11-15): fixed header, scrolling body,
+  // fixed button footer — so on a short viewport the AI suggestion and the
+  // Auto-fill button are never cropped out of reach. When a check comes
+  // back with suggestions, the body scrolls down to them, since they land
+  // below all four fields and would otherwise appear out of sight.
+  const { ref: denyBodyRef, el: denyBodyEl, moreBelow: denyMoreBelow } = useScrollFade();
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const body = denyBodyEl;
+    const target = suggestionsRef.current;
+    if (!body || !target) return;
+    // Manual scrollTo on the body only — scrollIntoView could also scroll
+    // the overflow-hidden ancestors (modal layer, table region) out of place.
+    const top = body.scrollTop + target.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    body.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [fieldResults, denyBodyEl]);
   // Local, sticky — set once the human confirms and never cleared just
   // because Dashboard's own pending/timer state has moved on (that state
   // clears the instant the grace window commits, while this overlay is
@@ -439,6 +457,9 @@ export default function ActionConfirmOverlay({
         </div>
         <h3 className={styles.title}>Deny claim</h3>
 
+        <div ref={denyBodyRef} className={`${styles.denyBody} ${denyMoreBelow ? styles.fadeBottom : ''}`}>
+        {/* Single stable child — useScrollFade observes it for content reflow. */}
+        <div>
         {DENY_FIELD_KEYS.map((key) => {
           const isBlank = fieldResults !== null && !fields[key].trim();
           const rejected = fieldResults !== null && !fieldResults[key].acceptable && !isBlank;
@@ -462,7 +483,7 @@ export default function ActionConfirmOverlay({
         })}
 
         {hasSuggestions && (
-          <>
+          <div ref={suggestionsRef}>
             <div className={styles.divider} />
             <p className={styles.hint}>Suggested message:</p>
             <ol className={styles.suggestList}>
@@ -482,7 +503,7 @@ export default function ActionConfirmOverlay({
                 );
               })}
             </ol>
-          </>
+          </div>
         )}
 
         {/* `error` only ever means the automated check itself broke (a
@@ -499,7 +520,10 @@ export default function ActionConfirmOverlay({
             Automated review is unavailable right now ({error}). You can retry, or submit as written without it.
           </p>
         )}
+        </div>
+        </div>
 
+        <div className={styles.denyFooter}>
         <div className={styles.actions}>
           <Button
             kind="primary-warning"
@@ -537,6 +561,7 @@ export default function ActionConfirmOverlay({
           <Button kind="secondary" onClick={onCancel}>
             Cancel
           </Button>
+        </div>
         </div>
       </div>
     );

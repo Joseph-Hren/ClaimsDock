@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './ClaimsCard.module.css';
+import { useScrollFade } from '../lib/ui/useScrollFade';
 import SlidingToggle from './SlidingToggle';
 import LegendIcon from './LegendIcon';
 import { Button, type ButtonKind } from './Button';
@@ -363,27 +364,8 @@ export default function ClaimsCard({
     };
   }, []);
 
-  // Bottom fade on the scroll section, shown only while there's more content
-  // below (2026-11-14) — hidden at the bottom and whenever nothing scrolls,
-  // so a tall-viewport card that fits never shows a misleading fade. Observes
-  // both the scroll section (viewport resize) and its animated-height child
-  // (view toggle / content reflow), since either changes the answer.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [moreBelow, setMoreBelow] = useState(false);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const update = () => setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    Array.from(el.children).forEach((child) => ro.observe(child));
-    el.addEventListener('scroll', update, { passive: true });
-    update();
-    return () => {
-      ro.disconnect();
-      el.removeEventListener('scroll', update);
-    };
-  }, []);
+  // Bottom fade on the scroll section — see useScrollFade.
+  const { ref: scrollRef, moreBelow } = useScrollFade();
 
   const isReversible = REVERSIBLE_STATUSES.has(row.status);
   const isRecoupable = row.status === 'Resolved';

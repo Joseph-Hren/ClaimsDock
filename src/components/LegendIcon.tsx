@@ -32,7 +32,7 @@ const CONFIDENCE_KEY: { confidence: ConfidenceTier | null; description: string }
   { confidence: 'Confident', description: 'A clear, direct match; nothing contradicts it.' },
   { confidence: 'Suspected', description: 'Partial or ambiguous pattern; plausible, not clean.' },
   { confidence: 'Uncertain', description: 'Minimal support or conflicting signals.' },
-  // null = complex-math claims, which skip Call 2 entirely (see ConfidenceBadge).
+  // null = complex-math claims, which Call 2 returns as "N/A" (see ConfidenceBadge).
   { confidence: null, description: 'Coverage math claim; the amount is calculated by rules, not judged by AI.' },
 ];
 

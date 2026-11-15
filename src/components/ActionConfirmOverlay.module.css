@@ -8,6 +8,13 @@
   font-size: 0.875rem;
   width: 480px;
   max-width: 90vw;
+  /* Fallback (2026-11-15): Modal's .layer caps height and is a flex
+     column, so min-height: 0 lets the card shrink to that cap and
+     overflow-y: auto scrolls it whole instead of silently cropping.
+     None of the short overlays need it today; Deny below has its own
+     three-part layout instead. */
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* The mismatch-warning card gets its own red-bordered treatment, matching
@@ -24,6 +31,31 @@
 .denyCard {
   composes: card;
   width: 600px;
+  /* Three-part layout (2026-11-15): header + title fixed, .denyBody
+     scrolls, .denyFooter (buttons) fixed. Bottom padding moves to the
+     footer, which owns the card's real bottom edge. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.denyBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Same bottom fade as the claim card's scroll section — a mask, so it
+   works across all six style/mode combinations. Toggled via useScrollFade. */
+.fadeBottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+}
+
+.denyFooter {
+  flex-shrink: 0;
+  padding-bottom: 24px;
 }
 
 .headerRow {

@@ -93,8 +93,10 @@ export function SeverityBadge({ severity, className }: { severity: SeverityBand;
 /**
  * Call 2's own judgment of how much the evidence actually supports the
  * category Call 1 proposed. confidence is null specifically for
- * complex-math claims — Call 2 never runs for that category at all, so
- * this renders "N/A: Calculated" rather than a fifth, fabricated tier.
+ * complex-math claims — Call 2 still runs for them (and drafts their
+ * recommendation) but is instructed to return "N/A" instead of a tier,
+ * since the amount is calculated, not judged. This renders "N/A:
+ * Calculated" rather than a fifth, fabricated tier.
  */
 export function ConfidenceBadge({ confidence, className }: { confidence: ConfidenceTier | null; className?: string }) {
   if (!confidence) {

@@ -27,11 +27,13 @@ const SEVERITY_KEY: { severity: SeverityBand; description: string }[] = [
   { severity: 'Critical', description: 'Very large dollar amount, imminent deadline, or deadline already breached.' },
 ];
 
-const CONFIDENCE_KEY: { confidence: ConfidenceTier; description: string }[] = [
+const CONFIDENCE_KEY: { confidence: ConfidenceTier | null; description: string }[] = [
   { confidence: 'High Confidence', description: 'Multiple independent signals converge on the same conclusion.' },
   { confidence: 'Confident', description: 'A clear, direct match; nothing contradicts it.' },
   { confidence: 'Suspected', description: 'Partial or ambiguous pattern; plausible, not clean.' },
   { confidence: 'Uncertain', description: 'Minimal support or conflicting signals.' },
+  // null = complex-math claims, which skip Call 2 entirely (see ConfidenceBadge).
+  { confidence: null, description: 'Coverage math claim; the amount is calculated by rules, not judged by AI.' },
 ];
 
 const KEY_TITLES = {
@@ -80,7 +82,7 @@ export default function LegendIcon({
               ))}
             {kind === 'confidence' &&
               CONFIDENCE_KEY.map((entry) => (
-                <li key={entry.confidence} className={styles.item}>
+                <li key={entry.confidence ?? 'calculated'} className={styles.item}>
                   <ConfidenceBadge confidence={entry.confidence} className={styles.legendBadge} />
                   <span className={styles.itemDescription}>{entry.description}</span>
                 </li>

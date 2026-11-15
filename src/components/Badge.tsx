@@ -94,11 +94,11 @@ export function SeverityBadge({ severity, className }: { severity: SeverityBand;
  * Call 2's own judgment of how much the evidence actually supports the
  * category Call 1 proposed. confidence is null specifically for
  * complex-math claims — Call 2 never runs for that category at all, so
- * this renders a plain em dash rather than a fifth, fabricated tier.
+ * this renders "N/A: Calculated" rather than a fifth, fabricated tier.
  */
 export function ConfidenceBadge({ confidence, className }: { confidence: ConfidenceTier | null; className?: string }) {
   if (!confidence) {
-    return <span className={`${styles.badge} ${styles.violet} ${className ?? ''}`}>&mdash;</span>;
+    return <span className={`${styles.badge} ${styles.violet} ${className ?? ''}`}>N/A: Calculated</span>;
   }
   const variant = CONFIDENCE_VARIANT[confidence];
   return (

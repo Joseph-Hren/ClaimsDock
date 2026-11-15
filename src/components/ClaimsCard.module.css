@@ -91,15 +91,28 @@
   margin: 16px 0;
 }
 
-/* Everything from the divider just below the view toggle down through the
-   action buttons — the part that actually scrolls (2026-08-11), while
-   headerRow/badgeRow/infoGrid/the toggle above it stay in place. Restores
-   the bottom padding .card no longer carries, since this is now the part
-   that owns the card's real bottom edge. */
+/* The middle section — Quick view / All fields / Audit log content, the
+   only part that scrolls (2026-08-11). Action buttons moved out into
+   .footer below (2026-11-14) so they stay visible on short viewports
+   instead of sitting at the end of this scroll area. */
 .scrollBody {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* Fades content out at the bottom edge while more is below. A mask, not a
+   colored gradient, so it works across all six style/mode combinations
+   with no extra tokens. Toggled from ClaimsCard.tsx. */
+.fadeBottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+}
+
+/* Fixed action-button row — never shrinks, owns the card's real bottom
+   edge (and the 24px bottom padding .card itself doesn't carry). */
+.footer {
+  flex-shrink: 0;
   padding-bottom: 24px;
 }
 

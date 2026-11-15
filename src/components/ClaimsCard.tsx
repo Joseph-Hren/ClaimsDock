@@ -363,6 +363,28 @@ export default function ClaimsCard({
     };
   }, []);
 
+  // Bottom fade on the scroll section, shown only while there's more content
+  // below (2026-11-14) — hidden at the bottom and whenever nothing scrolls,
+  // so a tall-viewport card that fits never shows a misleading fade. Observes
+  // both the scroll section (viewport resize) and its animated-height child
+  // (view toggle / content reflow), since either changes the answer.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    Array.from(el.children).forEach((child) => ro.observe(child));
+    el.addEventListener('scroll', update, { passive: true });
+    update();
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, []);
+
   const isReversible = REVERSIBLE_STATUSES.has(row.status);
   const isRecoupable = row.status === 'Resolved';
   const isRecoupmentRequested = row.status === 'Recoupment Requested';
@@ -427,7 +449,7 @@ export default function ClaimsCard({
 
       <SlidingToggle options={VIEW_OPTIONS} selected={view} onChange={(id) => setView(id as ViewId)} />
 
-      <div className={styles.scrollBody}>
+      <div ref={scrollRef} className={`${styles.scrollBody} ${moreBelow ? styles.fadeBottom : ''}`}>
       <div className={styles.divider} />
 
       <div className={styles.animatedHeight} style={{ height, transitionDuration: skipHeightTransition ? '0s' : undefined }}>
@@ -437,7 +459,9 @@ export default function ClaimsCard({
           {view === 'audit' && <AuditLogContent row={row} onAddNote={() => onRequestAction('note')} />}
         </div>
       </div>
+      </div>
 
+      <div className={styles.footer}>
       <div className={styles.divider} />
 
       {isRecoupmentRequested && (

@@ -766,6 +766,23 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>Complex-math claims get a labeled confidence badge, not a bare dash</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">Badge.tsx · LegendIcon.tsx — a deliberate design decision that wasn't explaining itself</p>
+            <p>Complex-math claims never receive an AI confidence tier, by design: the amount owed is computed by the deterministic coverage-math layer, and arithmetic is right or wrong, not more or less likely. Call 2 still runs on these claims and drafts their recommendation, but returns "N/A" for the tier, and every complex-math claim routes to Needs Approval so a human verifies the breakdown. The badge rendered that as a bare em dash, and the AI confidence tooltip listed only the four real tiers, so on screen it read as missing data rather than a decision. The badge now reads "N/A: Calculated," and the tooltip has a matching last row: "Coverage math claim; the amount is calculated by rules, not judged by AI." It sits last, after Uncertain, so it doesn't read as a fifth tier.</p>
+          </div>
+        </li>
+
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>The Deny overlay's AI suggestion stays reachable on short viewports</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">ActionConfirmOverlay.tsx · useScrollFade.ts — the claim card's three-part layout, applied where it mattered most</p>
+            <p>On a short viewport, a rejected Deny justification pushed the AI's suggested replacement and the Auto-fill button below the overlay's bottom edge, with no way to scroll to them. The overlay had a height cap but no section allowed to scroll, so the overflow was simply cropped. That blocked the guardrail's whole point at exactly the moment it fired. The Deny overlay now uses the same three-part structure as the claim card: claim number and title fixed at the top, the four fields and the suggestion scrolling in the middle, and the buttons in a fixed footer. When a check returns suggestions, the middle section scrolls smoothly to them, since they land below all four fields and would otherwise arrive out of sight. The scroll targets only the overlay's own body, never the overflow-hidden containers around it, and respects reduced-motion settings.</p>
+            <p>The bottom fade from the claim card moved into a shared hook, <code>useScrollFade</code>, now used by both. The other action overlays (Approve, Escalate, Request Info, the mismatch warning) are short enough not to need the full restructure, but their shared card style now scrolls as a whole if it ever exceeds the cap, so none of them can silently crop again.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>
@@ -836,7 +853,7 @@
   <div class="col">
     <p>Living document — updated alongside the build, not after it.</p>
     <p>Source: <a href="https://github.com/Joseph-Hren/ClaimsDock">github.com/Joseph-Hren/ClaimsDock</a></p>
-    <p>Prototype built with Claude Code · this page last updated November 14, 2026.</p>
+    <p>Prototype built with Claude Code · this page last updated November 15, 2026.</p>
   </div>
   </div>
 </footer>

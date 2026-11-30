@@ -16,13 +16,27 @@
 // unstable_cache-wrapped function body is skipped entirely), so this route
 // is the only place isComplete/results ever get set for that case, off the
 // resolved value itself rather than the side channel.
+//
+// Updated 2026-11-30 for the Blob-backed cache (results-store.ts):
+// - after() keeps a needed Pipeline run alive past this response, so it
+//   finishes and saves to Blob even if no further polls arrive. Previously
+//   the run was a detached promise the platform could freeze or drop.
+// - Each poll waits briefly (up to FAST_PATH_MS) for the lookup, so a week
+//   already stored in Blob comes back complete on the very first poll
+//   instead of an empty snapshot and a second round trip.
 
+import { after } from 'next/server';
 import { getCachedPipelineResults, getPipelineProgressKey } from '../../../../lib/pipeline/cache';
 import { getProgress, completeProgress } from '../../../../lib/pipeline/progress';
 import { generateClaims } from '../../../../lib/claims/generate-claims';
 import { buildDashboardRowsFromResults } from '../../../../lib/ui/dashboard-rows';
 
 export const dynamic = 'force-dynamic';
+// A cold run takes ~3 minutes; after() keeps it alive up to this limit.
+export const maxDuration = 300;
+
+/** How long a poll waits for the lookup before returning a snapshot. A Blob hit takes well under this. */
+const FAST_PATH_MS = 1500;
 
 export async function GET() {
   const now = new Date();
@@ -31,10 +45,12 @@ export async function GET() {
 
   const state = getProgress(key);
   if (!state || !state.isComplete) {
-    getCachedPipelineResults(now).then(
+    const run = getCachedPipelineResults(now).then(
       (results) => completeProgress(key, results),
       (err) => console.error('GET /api/pipeline/progress: pipeline run failed:', err),
     );
+    after(() => run);
+    await Promise.race([run, new Promise((resolve) => setTimeout(resolve, FAST_PATH_MS))]);
   }
 
   const current = getProgress(key);

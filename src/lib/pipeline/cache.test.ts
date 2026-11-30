@@ -5,23 +5,16 @@ vi.mock('./orchestrator', () => ({
   runPipeline: (...args: unknown[]) => runPipelineMock(...args),
 }));
 
-// unstable_cache requires a real Next.js request context (its
-// `incrementalCache`) that doesn't exist under bare Vitest — confirmed live,
-// it throws "Invariant: incrementalCache missing" without this. Faked here
-// as a simple call-through-and-memoize-by-key, the same way runPipeline is
-// mocked above: what's actually under test is cache.ts's own isoWeek-keying
-// and same-process dedup logic, not Next's own caching internals.
-const fakeCacheStore = new Map<string, unknown>();
-vi.mock('next/cache', () => ({
-  unstable_cache:
-    (fn: (...args: unknown[]) => Promise<unknown>, keyParts: string[]) =>
-    async (...args: unknown[]) => {
-      const key = JSON.stringify([keyParts, args]);
-      if (fakeCacheStore.has(key)) return fakeCacheStore.get(key);
-      const result = await fn(...args);
-      fakeCacheStore.set(key, result);
-      return result;
-    },
+// Blob is faked as an in-memory map, the same way runPipeline is mocked
+// above: what's under test is cache.ts's own lookup order (memory -> Blob
+// -> real run -> save), ISO-week keying, and same-process dedup.
+const fakeBlob = new Map<string, unknown>();
+const writeMock = vi.fn(async (isoWeek: number, fp: string, results: unknown) => {
+  fakeBlob.set(`${isoWeek}:${fp}`, results);
+});
+vi.mock('./results-store', () => ({
+  readWeeklyResults: async (isoWeek: number, fp: string) => fakeBlob.get(`${isoWeek}:${fp}`) ?? null,
+  writeWeeklyResults: (...args: [number, string, unknown]) => writeMock(...args),
 }));
 
 // Imported after the mock so it picks up the mocked orchestrator module.
@@ -30,7 +23,8 @@ const { getCachedPipelineResults, clearPipelineCache } = await import('./cache')
 describe('getCachedPipelineResults', () => {
   beforeEach(() => {
     clearPipelineCache();
-    fakeCacheStore.clear();
+    fakeBlob.clear();
+    writeMock.mockClear();
     runPipelineMock.mockReset();
   });
 
@@ -69,5 +63,32 @@ describe('getCachedPipelineResults', () => {
 
     expect(runPipelineMock).toHaveBeenCalledTimes(1);
     expect(a).toBe(b);
+  });
+
+  it('saves a fresh run to Blob', async () => {
+    runPipelineMock.mockResolvedValue([{ claim_id: 'saved' }]);
+    await getCachedPipelineResults(new Date('2026-07-20T09:00:00Z'));
+    expect(writeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('serves a week already in Blob without running the Pipeline (a fresh instance)', async () => {
+    runPipelineMock.mockResolvedValue([{ claim_id: 'stored' }]);
+    const now = new Date('2026-07-20T09:00:00Z');
+    const first = await getCachedPipelineResults(now);
+
+    clearPipelineCache(); // simulate a different server instance: memory gone, Blob kept
+    const second = await getCachedPipelineResults(now);
+
+    expect(runPipelineMock).toHaveBeenCalledTimes(1);
+    expect(second).toEqual(first);
+  });
+
+  it('retries on the next call after a failed run instead of caching the failure', async () => {
+    runPipelineMock.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce([{ claim_id: 'retry' }]);
+    const now = new Date('2026-07-20T09:00:00Z');
+
+    await expect(getCachedPipelineResults(now)).rejects.toThrow('boom');
+    await expect(getCachedPipelineResults(now)).resolves.toEqual([{ claim_id: 'retry' }]);
+    expect(runPipelineMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -69,12 +69,24 @@
 // computation that week — a small, deliberate tightening of the
 // "ISO-week-seeded" contract (project-spec.txt Section 11), not an
 // incidental side effect.
+//
+// SUPERSEDED 2026-11-30: unstable_cache was confirmed live NOT to persist in
+// production — a reload 20 minutes after a full run (no deploy in between)
+// ran the full ~200s Pipeline again, so every visitor on a fresh instance
+// paid for, and waited on, their own run. Its exact failure mode couldn't be
+// confirmed (Hobby keeps only 1h of logs); the two likely causes were the
+// write landing after the polling route had already responded, and the
+// cron route and the progress route compiling to different cache keys. The
+// "no external infra" stance above is now relaxed for exactly this: results
+// persist in Vercel Blob (results-store.ts), one file per ISO week, shared
+// by every instance and every deploy. The anchor-date reasoning above still
+// applies unchanged.
 
-import { unstable_cache } from 'next/cache';
 import { getISOWeekKey } from '../claims/iso-week';
 import { generateClaims } from '../claims/generate-claims';
 import { runPipeline, type PipelineClaimResult } from './orchestrator';
 import { startProgress, appendProgress } from './progress';
+import { readWeeklyResults, writeWeeklyResults } from './results-store';
 
 // A cheap fingerprint of the claims the live Pipeline is actually about to
 // process (generateClaims()'s own output — the full authored set now that
@@ -118,36 +130,6 @@ function isoWeekAnchorDate(isoWeekKey: number): Date {
 // would be a materially different call for an actual production system.
 const PIPELINE_PROVIDER = 'kimi' as const;
 
-const getResultsForIsoWeek = unstable_cache(
-  // seedFingerprint's first job is still just being a distinct argument
-  // value so a changed seed set produces a distinct cache key (see
-  // seedFingerprint's own comment above) — its second, added 2026-08-10, is
-  // forming the exact same pendingKey getCachedPipelineResults below uses,
-  // so progress.ts's side channel and the real cache key never drift apart.
-  // This function body only runs on a genuine cache miss — a cache hit skips
-  // it entirely, meaning startProgress/appendProgress never fire for an
-  // already-warm week. That's fine: /api/pipeline/progress finalizes
-  // progress unconditionally off this same function's returned promise,
-  // hit or miss alike (see that route).
-  async (isoWeek: number, seedFingerprint: string): Promise<PipelineClaimResult[]> => {
-    const progressKey = `${isoWeek}:${seedFingerprint}`;
-    const claims = generateClaims(isoWeekAnchorDate(isoWeek));
-    startProgress(progressKey, claims.length);
-    return runPipeline(isoWeekAnchorDate(isoWeek), PIPELINE_PROVIDER, undefined, (chunkResults) => {
-      appendProgress(progressKey, chunkResults);
-    });
-  },
-  ['pipeline-results-by-iso-week'],
-  { revalidate: false },
-);
-
-// A same-process guard on top of unstable_cache: a burst of simultaneous
-// callers for the same uncached week (before that week's cache entry
-// exists) would otherwise each trigger their own runPipeline() call before
-// any of them resolves. Deliberately NOT a fix for the cross-bundle problem
-// above (this Map is itself per-bundle) — purely an extra dedup layer for
-// genuinely concurrent same-process requests, same as the old code's own
-// `pending` variable.
 const pendingByWeek = new Map<string, Promise<PipelineClaimResult[]>>();
 
 /** Same key shape as getCachedPipelineResults' own pendingKey — the join between this file's cache and progress.ts's side channel. */
@@ -155,20 +137,40 @@ export function getPipelineProgressKey(now: Date): string {
   return `${getISOWeekKey(now)}:${seedFingerprint(now)}`;
 }
 
+/**
+ * This ISO week's Pipeline results (2026-11-30, replaces unstable_cache):
+ * 1. this instance's in-memory copy, if it has one;
+ * 2. otherwise the week's file in Vercel Blob (results-store.ts), shared by
+ *    every instance and every deploy;
+ * 3. otherwise a real Pipeline run, saved to Blob for everyone after.
+ * Concurrent callers on one instance share a single promise, so one
+ * instance never starts two runs. A failed lookup/run is dropped from
+ * memory so the next request retries instead of caching the failure.
+ */
 export async function getCachedPipelineResults(now: Date = new Date()): Promise<PipelineClaimResult[]> {
   const isoWeek = getISOWeekKey(now);
   const fingerprint = seedFingerprint(now);
-  const pendingKey = `${isoWeek}:${fingerprint}`;
+  const key = `${isoWeek}:${fingerprint}`;
 
-  const existing = pendingByWeek.get(pendingKey);
+  const existing = pendingByWeek.get(key);
   if (existing) {
     return existing;
   }
 
-  const promise = getResultsForIsoWeek(isoWeek, fingerprint).finally(() => {
-    pendingByWeek.delete(pendingKey);
-  });
-  pendingByWeek.set(pendingKey, promise);
+  const promise = (async () => {
+    const stored = await readWeeklyResults(isoWeek, fingerprint);
+    if (stored) return stored;
+
+    const anchor = isoWeekAnchorDate(isoWeek);
+    startProgress(key, generateClaims(anchor).length);
+    const results = await runPipeline(anchor, PIPELINE_PROVIDER, undefined, (chunkResults) => {
+      appendProgress(key, chunkResults);
+    });
+    await writeWeeklyResults(isoWeek, fingerprint, results);
+    return results;
+  })();
+  promise.catch(() => pendingByWeek.delete(key));
+  pendingByWeek.set(key, promise);
   return promise;
 }
 

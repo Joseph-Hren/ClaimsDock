@@ -13,6 +13,9 @@ import { buildDashboardRows } from '../../../lib/ui/dashboard-rows';
 // Same reason as page.tsx's identical directive — this must never be
 // statically evaluated at build time.
 export const dynamic = 'force-dynamic';
+// Also the daily cron pre-warm (vercel.json): a cold run takes ~3 minutes,
+// so allow the full limit rather than relying on the platform default.
+export const maxDuration = 300;
 
 export async function GET() {
   try {

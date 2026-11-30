@@ -10,7 +10,7 @@ Build-process instructions for ClaimsDock, a medical-claims adjudication copilot
 - Next.js (App Router), TypeScript
 - Hosted on Vercel; developed and verified locally first, every phase
 - Single Anthropic API key, server-side only (`ANTHROPIC_API_KEY`, never exposed to the client) — same discipline as the AUGUR build
-- No database. Pipeline output generated and cached per ISO week server-side; adjuster actions (approvals, overrides, audit log) persisted client-side via localStorage — see project-spec.txt Sections 1 and 11 for why
+- No database. Pipeline output generated once per ISO week and persisted in a private Vercel Blob store (one JSON file per week, per environment — see Phase 18), shared by every visitor; adjuster actions (approvals, overrides, audit log) persisted client-side via localStorage — see project-spec.txt Sections 1 and 11 for why
 
 ## File structure — separation of concerns
 
@@ -104,6 +104,13 @@ Numbered for tracking, not necessarily 1:1 with individual sessions — the actu
     - A separate, genuine client-side bug: a combined "clear this selection and select claims that need approval" request correctly called both tools, but applying them as two independent `setSelectedClaimIds` updates meant deselect's own clear-all branch always won outright, silently discarding whatever select had just set in the same exchange. Fixed by folding every select/deselect call in an exchange, in the order the model actually made them, into one final selection applied as a single update.
     - Three phrase-mapping misfires fixed: "claims that need to be escalated" and "claims that need additional info" were falling back to a broad pre-existing "still active" interpretation instead of the specific `recommended_action` they name; "claims that need approval" was doing the same instead of mapping to its own literal status value. All three now map directly, alongside the existing "recommended action is Deny" precedent they mirror.
     - `scripts/smoke-test-router.ts` gained an `--only=<substring>` flag (targeted regression runs without re-paying for the full adversarial set every time) and support for simulating a real prior checkbox selection and a real prior turn per case — neither existed before, which is exactly why these failure modes were never exercised until they broke live. Its own claim-index build was also found silently defaulting to Claude on every run regardless of which provider was actually being tested (the `--provider` flag only ever controlled which model answered Anchor's own questions) — switched to always use Kimi for that setup step, matching the real app's own cost-driven default.
+18. Durable weekly Pipeline cache — Vercel Blob. Done, 2026-11-30.
+    - Confirmed live that `unstable_cache` never persisted in production: a reload 20 minutes after a full run, with no deploy in between, ran the full ~200s Pipeline again. Every visitor on a fresh instance paid for, and waited on, their own run, and could see different results from the last visitor. Exact cause unconfirmable (Hobby keeps 1h of logs); likely the write landing after the polling route had already responded, and/or the cron and progress routes compiling to different cache keys.
+    - Replaced with `lib/pipeline/results-store.ts`: one private Blob file per ISO week at `pipeline-results/{VERCEL_ENV}/v{N}/{isoWeek}-{seedHash}.json`. Per-environment folders keep local runs and previews from overwriting production. `PIPELINE_RESULTS_VERSION` must be bumped whenever Pipeline prompts, schemas, or category logic change, or production keeps serving that week's old-logic results until the week rolls over.
+    - `cache.ts` lookup order: instance memory → Blob → real run (then save). Failed runs are not memoized. With no `BLOB_READ_WRITE_TOKEN`, Blob is skipped entirely (in-memory only, as before).
+    - `/api/pipeline/progress` keeps a needed run alive with `after()` and waits up to 1.5s for the lookup, so a stored week returns complete on the first poll. Both pipeline routes set `maxDuration = 300`.
+    - Verified locally (157s cold → 1s after a server restart) and in production (cold warm-up 173s, file saved; reload 20 minutes later returned all 132 claims on the first request).
+    - The same Blob store is planned to hold feedback-form responses (feature not yet built).
 
 The actual session-by-session record lives in `build-log/build-log.html`, not restated here.
 

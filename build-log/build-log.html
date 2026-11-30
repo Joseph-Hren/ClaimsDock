@@ -794,6 +794,16 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>The weekly Pipeline cache never actually persisted: moved to Vercel Blob</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">results-store.ts · cache.ts · /api/pipeline/progress — 202 seconds to under one, measured on the same test</p>
+            <p>Every load of the live app took one and a half to three minutes, no matter how recently someone else had visited. The design called for the Pipeline to run once per ISO week and serve every visitor that week from a shared cache, so a slow load should have been rare. A controlled production test settled it: a cold load took 196 seconds, a reload 20 minutes later with no deploy in between took 202 seconds, and the cached data was only about 215 KB, far under Next.js's 2 MB limit. The cache wasn't too big. It simply never survived past the server instance that computed it. That meant every new visitor paid for a full model run, waited minutes for it, and could see different results from the last visitor, since the Pipeline is non-deterministic run to run.</p>
+            <p>The framework cache (<code>unstable_cache</code>) was replaced rather than debugged further, since each test cost a real Pipeline run and its behavior on the platform wasn't observable. The likely causes were the cache write landing after the polling route had already responded, and the daily warm-up route and the page's polling route compiling to different cache keys. Weekly results now persist explicitly in a private Vercel Blob store: one JSON file per ISO week, checked before any run and written after one. Files are separated by environment, so local runs and preview deployments can never overwrite what production visitors see. A version constant forces a fresh run whenever the Pipeline's prompts or logic change, so a mid-week deploy never keeps serving results produced by old logic. The polling route now keeps a needed run alive after responding (<code>after()</code>), so it finishes and saves even if the visitor leaves, and a week that's already stored comes back complete on the very first poll.</p>
+            <p>Verified with the same test that exposed the problem. Locally: 157 seconds cold, then 1 second after restarting the server to clear its memory. In production: one deliberate 173-second warm-up run after deploying, then a reload 20 minutes later that returned all 132 claims on the first request. Beyond speed, this also makes results identical for every visitor in a given week, which a planned practitioner feedback study depends on: testers will be pointed to specific claims, and those claims need to look the same for everyone. The same Blob store is set to hold that study's responses.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>

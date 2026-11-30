@@ -804,6 +804,17 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>Stat tiles become filters, an accessibility gap closes, and the slowest wait gets explained</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">StatTiles · ClaimsTable · BulkActionBar · stat-range.ts · ActionConfirmOverlay — making the dashboard act, not just report</p>
+            <p>The stat tiles reported counts but led nowhere. Each tile now has a quiet "Show" link that filters the claims list to exactly that tile's claims for its selected range. The tile's number and its filtered list come from the same function, so they always match. The filtered list is captured at the moment of the click, so a claim acted on while filtered stays in view with its new status, rather than disappearing right after the adjuster acts on it. Rather than adding a new filter chip, the existing bulk-action bar carries the state ("Showing 10 claims suspected of fraud today"), and its Cancel button returns to the full list. A few rules keep a selection from ever being hidden: Show clears any selection, Anchor selecting claims clears the filter, and the header checkbox selects every shown claim across pages, not just the visible page. The link is visually plain text but structurally a button, so it's keyboard-reachable and announced in full ("Show 10 claims suspected of fraud today").</p>
+            <p>Choosing the link's color surfaced a real accessibility gap: the tile labels themselves used the app's muted gray, which measured as low as 2.3:1 on the tinted light-mode tiles, failing even AA in all three light styles. The tiles' existing status text colors, already used by the badges, measured 7.2:1 or better in all 24 tile-and-mode pairs. Labels, empty messages, and the new link now all use them, which also keeps the link from looking heavier than its neighbors.</p>
+            <p>Building the filter also exposed a logic flaw in the "nearing SLA deadline" tile: it counted claims that had already been decided, including auto-approved and denied ones, as at risk. It now counts only undecided claims (Escalated included, since escalating doesn't stop the clock), and excludes Additional Info Requested, whose clock is paused. Its range toggle turned out not to mean time periods at all but thresholds on each claim's remaining SLA window, so its wording drops "today" and "in the last 7 days" rather than state something inaccurate.</p>
+            <p>The Deny form's justification check, an AI review of all four fields against the plan documents, often takes over a minute, with only three animated dots on the button to show for it. A short note now fades in below the buttons explaining what's being checked and why, framed around what a denial notice must contain, plus how long it usually takes. The Deny form also now sits 56px higher for room, while its "Are you sure?" warning keeps the standard position shared by every other confirmation. Anchor's panel gained an opening line, "Ask Anchor anything, about any claim, or the claims process," so it reads as an open AI assistant rather than a narrow lookup tool.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>

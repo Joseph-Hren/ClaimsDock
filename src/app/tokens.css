@@ -107,7 +107,7 @@
 }
 
 [data-style='field'][data-theme='light'] {
-  --bg-header: #2b2420;
+  --bg-header: #292d1b; /* warm neutral green, Field only (2026-11-30) */
   --bg-page: #fbf6f1;
   --bg-anchor: #f1ede4;
   --bg-surface: #fcfaf5;
@@ -120,12 +120,12 @@
   --border-strong: #998066;
   --accent: #445b44;
   --accent-ink: #ffffff;
-  --masthead-icon: #ccbfad;
+  --masthead-icon: #ddd4c7; /* lighter than Ledger: AAA (7.4:1 at 85% opacity) on Field's green header (2026-11-30) */
   --button-primary-hover-bg: #005913;
 }
 
 [data-style='field'][data-theme='dark'] {
-  --bg-header: #26221a;
+  --bg-header: #212612; /* warm neutral green, Field only (2026-11-30) */
   --bg-page: #161412;
   --bg-anchor: #1d1b17;
   --bg-surface: #25221e;
@@ -181,7 +181,7 @@
   --status-critical-text: #711d1d;
   --status-info-bg: #c4dbf7;
   --status-info-text: #183d87;
-  --tile-tint-good: #bfe5c9;
+  --tile-tint-good: #dff2e4; /* was a duplicate of --status-good-bg; now the same 50%-white mix as the other tints (2026-11-30) */
   --tile-tint-warning: #fbf0cf;
   --tile-tint-critical: #fbe2e2;
   --tile-tint-info: #e2edfb;

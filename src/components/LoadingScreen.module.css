@@ -196,3 +196,12 @@
     opacity: 1;
   }
 }
+
+/* Lifts the tagline's inline Anchor logo 3px so it sits on the text's
+   baseline instead of below it (2026-11-30). A transform, so the line's
+   own spacing and wrapping are unaffected; scoped to this one usage, not
+   the shared AnchorLogo component. */
+.anchorLogoNudge {
+  display: inline-flex;
+  transform: translateY(-3px);
+}

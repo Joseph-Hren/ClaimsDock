@@ -91,7 +91,9 @@ export default function LoadingScreen() {
 
       <p className={styles.tagline}>
         ClaimsDock is a medical claims adjudication tool powered by the{' '}
-        <AnchorLogo height={30} />
+        <span className={styles.anchorLogoNudge}>
+          <AnchorLogo height={30} />
+        </span>
         <span className={styles.srOnly}>Anchor</span> copilot.
       </p>
 

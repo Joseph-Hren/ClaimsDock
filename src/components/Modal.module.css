@@ -52,6 +52,12 @@
 
 .layerWide {
   width: min(720px, calc(100% - 48px));
+  /* Claim card only (2026-11-30): extends 112px further up than the other
+     overlays, partly over StatTiles, for more card height on short
+     viewports. top moves 40px -> -72px; max-height grows by the same
+     112px, so the bottom edge stays exactly where .layer puts it. */
+  top: -72px;
+  max-height: calc(100% + 72px - 16px - var(--footer-space));
 }
 
 @keyframes shade-in {

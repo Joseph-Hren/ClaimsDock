@@ -31,15 +31,20 @@ export function ModalLayer({
   /** The wider variant the claim card uses; every other overlay uses the
    *  narrower default. */
   wide = false,
+  /** Deny's four-field form only (2026-11-30): sits 56px higher and taller,
+   *  bottom edge unchanged. Its "Are you sure?" warning and confirmation
+   *  screens keep the standard position, matching every other overlay. */
+  raised = false,
   closing = false,
 }: {
   z: number;
   children: ReactNode;
   wide?: boolean;
+  raised?: boolean;
   closing?: boolean;
 }) {
   return (
-    <div className={`${styles.layer} ${wide ? styles.layerWide : ''} ${closing ? styles.closing : ''}`} style={{ zIndex: z }}>
+    <div className={`${styles.layer} ${wide ? styles.layerWide : ''} ${raised ? styles.layerRaised : ''} ${closing ? styles.closing : ''}`} style={{ zIndex: z }}>
       {children}
     </div>
   );

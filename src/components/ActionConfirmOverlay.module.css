@@ -219,3 +219,36 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Deny's "reviewing" note below the buttons (2026-11-30). Opens via a
+   grid-rows 0fr -> 1fr transition (animates to the text's real height) plus
+   a fade, both 1.8s; closes immediately once the result arrives. Primary
+   ink, not --ink-muted: muted text is under AA on this surface in Clinical
+   and Field light. */
+.checkingNote {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.checkingNoteOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 1.8s var(--ease-standard),
+    opacity 1.8s var(--ease-standard);
+}
+.checkingNoteInner {
+  min-height: 0;
+  overflow: hidden;
+}
+.checkingNoteText {
+  margin-top: 14px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkingNoteOpen {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './ActionConfirmOverlay.module.css';
 import { useScrollFade } from '../lib/ui/useScrollFade';
 import { Button } from './Button';
@@ -161,9 +161,13 @@ export default function ActionConfirmOverlay({
   onDismissConfirm,
   onCancelPending,
   onCancel,
+  onRaisedChange,
 }: {
   row: DashboardClaimRow;
   action: OverlayAction;
+  /** True while Deny's four-field form is showing, so Dashboard can raise
+   *  the layer (Modal's `raised`); false for its warning/confirmation. */
+  onRaisedChange?: (raised: boolean) => void;
   onStage: (result: SubmitResultLike) => void;
   onDismissConfirm: () => void;
   onCancelPending: () => void;
@@ -213,6 +217,13 @@ export default function ActionConfirmOverlay({
   // unmount (a fresh action always mounts a fresh overlay instance, keyed
   // by action in Dashboard).
   const [staged, setStaged] = useState<SubmitResultLike | null>(null);
+  // Layout effect, not a plain effect, so the layer is already in the right
+  // position on first paint rather than visibly moving into it.
+  const denyFormShowing = action === 'deny' && !staged && phase !== 'warning';
+  useLayoutEffect(() => {
+    onRaisedChange?.(denyFormShowing);
+  }, [denyFormShowing, onRaisedChange]);
+  useLayoutEffect(() => () => onRaisedChange?.(false), [onRaisedChange]);
 
   function stage(result: SubmitResultLike) {
     setStaged(result);
@@ -561,6 +572,19 @@ export default function ActionConfirmOverlay({
           <Button kind="secondary" onClick={onCancel}>
             Cancel
           </Button>
+        </div>
+        {/* Shown only while the justification check runs (often over a
+            minute), so the wait reads as deliberate, not stuck. Fades in and
+            opens its own height over 1.8s; announced to screen readers. */}
+        <div className={`${styles.checkingNote} ${checking ? styles.checkingNoteOpen : ''}`} role="status">
+          <div className={styles.checkingNoteInner}>
+            {checking && (
+              <p className={styles.checkingNoteText}>
+                Reviewing your denial notice. Each denial must state a specific reason, the plan provision, any rule applied,
+                and what could change the decision. This usually takes about a minute.
+              </p>
+            )}
+          </div>
         </div>
         </div>
       </div>

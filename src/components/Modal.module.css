@@ -50,6 +50,14 @@
   animation: layer-out var(--dur-fade-out) var(--ease-standard) forwards;
 }
 
+/* Deny's four-field form (2026-11-30): 56px higher than .layer (40px ->
+   -16px) and 56px taller, so the bottom edge stays put. Half the claim
+   card's 112px lift. */
+.layerRaised {
+  top: -16px;
+  max-height: calc(100% + 16px - 16px - var(--footer-space));
+}
+
 .layerWide {
   width: min(720px, calc(100% - 48px));
   /* Claim card only (2026-11-30): extends 112px further up than the other

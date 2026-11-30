@@ -82,11 +82,72 @@
 
 .label {
   font-size: 0.8125rem;
-  color: var(--ink-muted);
+  /* The tile's own status text color, not --ink-muted, which failed even AA
+     on the tinted light-mode tiles (as low as 2.3:1). AAA, 7.2:1 or better,
+     in all six style/mode combinations (2026-11-30). */
+  color: var(--show-link-ink);
 }
 
 .emptyLabel {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--show-link-ink); /* same AAA fix as .label */
+}
+
+/* Toggle + "Show →" share a row; on a tile too narrow for both, the link
+   wraps below the toggle, left-aligned (2026-11-30, mock-up). */
+.controlsRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* Each tile's link uses that tile's own status text token: its hue, darker
+   in light mode and lighter in dark mode, and AAA (7.2:1 or better) on the
+   tile background in all six style/mode combinations. */
+.good {
+  --show-link-ink: var(--status-good-text);
+}
+.warning {
+  --show-link-ink: var(--status-warning-text);
+}
+.critical {
+  --show-link-ink: var(--status-critical-text);
+}
+.info {
+  --show-link-ink: var(--status-info-text);
+}
+
+.showLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400; /* matches .label — the link stands out by its caret and hover, not weight */
+  color: var(--show-link-ink);
+  cursor: pointer;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+.showLink:hover,
+.showLink:focus-visible {
+  text-decoration: underline;
+}
+.showLink:focus-visible {
+  outline: 2px solid var(--show-link-ink);
+  outline-offset: 2px;
+}
+.showLink:active {
+  opacity: 0.7;
+}
+
+.showCaret {
+  flex-shrink: 0;
+  /* Optical alignment: centered, it sat above the text's baseline. */
+  transform: translateY(2px);
 }

@@ -6,6 +6,7 @@ import Masthead from './Masthead';
 import Footer from './Footer';
 import LoadingToast from './LoadingToast';
 import StatTiles from './StatTiles';
+import type { TileFilter } from './ClaimsTable';
 import ClaimsTable from './ClaimsTable';
 import ClaimsCard from './ClaimsCard';
 import ActionConfirmOverlay from './ActionConfirmOverlay';
@@ -248,6 +249,21 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   );
   const bulkBarState = useMemo(() => computeBulkBarState(selectedRows), [selectedRows]);
 
+  // Stat-tile "Show →" filter (2026-11-30). A snapshot of claim IDs taken at
+  // click time, not a live query: a claim acted on while filtered stays in
+  // view with its new status, rather than vanishing from under the adjuster.
+  // Rules: Show clears any selection (no hidden selected claims outside the
+  // filter); Anchor changing the selection clears the filter (everything
+  // selected stays visible); the bulk bar's Cancel clears both. `id` changes
+  // on every Show so the table can reset to page 1.
+  const [tileFilter, setTileFilter] = useState<TileFilter | null>(null);
+  // Reported by ActionConfirmOverlay: true only while Deny's form is showing.
+  const [denyFormRaised, setDenyFormRaised] = useState(false);
+  function showTileClaims(claimIds: string[], label: string) {
+    setSelectedClaimIds(new Set());
+    setTileFilter((prev) => ({ id: (prev?.id ?? 0) + 1, claimIds: new Set(claimIds), label }));
+  }
+
   // Cancel-Recoupment-Request is the only bulk action left that commits
   // instantly, no grace window — Approve/Escalate moved to the sequential
   // queue 2026-08-14 (see bulk-actions.ts), since skipping their overlay
@@ -398,7 +414,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
             real landmarks instead of unlabeled divs (2026-08-07, accessibility
             audit: no <main>, no page-level heading structure). */}
         <main className={styles.mainColumn}>
-          <StatTiles rows={displayRows} />
+          <StatTiles rows={displayRows} onShow={showTileClaims} />
 
           {/* Rendered here, not inside .tableRegion below — the shade needs
               to cover StatTiles too, all the way up to the masthead, not
@@ -414,6 +430,8 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
                 onOpenClaim={openCard}
                 selected={selectedClaimIds}
                 onSelectedChange={setSelectedClaimIds}
+                tileFilter={tileFilter}
+                onClearFilter={() => setTileFilter(null)}
                 bulkBarState={bulkBarState}
                 onBulkAction={runBulkAction}
               />
@@ -448,7 +466,12 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
               // remounted, it carried the finished claim's confirmation
               // screen into the next one, blocking it entirely. Found live
               // 2026-08-06.
-              <ModalLayer key={`${activeRow.claim.claim_id}-${activeAction}`} z={50} closing={overlayAnim.closing}>
+              <ModalLayer
+                key={`${activeRow.claim.claim_id}-${activeAction}`}
+                z={50}
+                raised={denyFormRaised}
+                closing={overlayAnim.closing}
+              >
                 <ActionConfirmOverlay
                   row={activeRow}
                   action={activeAction}
@@ -456,6 +479,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
                   onDismissConfirm={commitPending}
                   onCancelPending={cancelPending}
                   onCancel={cancelOverlay}
+                  onRaisedChange={setDenyFormRaised}
                 />
               </ModalLayer>
             )}
@@ -468,7 +492,10 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
           claimInView={cardVisible ? activeRow?.displayNumber : undefined}
           selectedClaimIds={selectedRows.map((r) => r.displayNumber)}
           onOpenCard={openCard}
-          onSelectClaims={(ids) => setSelectedClaimIds(new Set(ids))}
+          onSelectClaims={(ids) => {
+            setSelectedClaimIds(new Set(ids));
+            setTileFilter(null);
+          }}
           provider={provider}
         />
       </div>

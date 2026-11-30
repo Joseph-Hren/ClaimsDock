@@ -7,6 +7,7 @@
 // weeks ago that's about to breach today should still show up under
 // "Today" for that tile, which a submission-date filter alone would miss.
 
+import type { ClaimStatus } from '../rules/status';
 import type { DashboardClaimRow } from './dashboard-rows';
 
 export type StatRange = 'today' | '7d' | '30d';
@@ -46,10 +47,23 @@ export function submittedWithinRange(rows: DashboardClaimRow[], range: StatRange
   return rows.filter((r) => new Date(r.claim.submitted_date).getTime() >= cutoffMs);
 }
 
-/** Rows not yet breached whose SLA window has this little (or less) proportionally remaining — the "how soon" reading. */
+// Only claims still waiting on a decision can be "nearing" their deadline
+// (2026-11-30). Decided claims (Resolved incl. auto-approved, Denied, and
+// Recoupment Requested, which follows an approval) have met it, and
+// Additional Info Requested has its SLA paused. Escalated stays in: it's
+// still undecided, and escalating doesn't stop the clock.
+const SLA_ACTIVE_STATUSES: ReadonlySet<ClaimStatus> = new Set<ClaimStatus>([
+  'Submitted, no flags',
+  'Submitted, flagged',
+  'Needs Approval',
+  'Escalated',
+]);
+
+/** Undecided rows, not yet breached, whose SLA window has this little (or less) proportionally remaining — the "how soon" reading. */
 export function breachingWithinRange(rows: DashboardClaimRow[], range: StatRange): DashboardClaimRow[] {
   const threshold = RANGE_PERCENT_REMAINING_THRESHOLD[range];
   return rows.filter((r) => {
+    if (!SLA_ACTIVE_STATUSES.has(r.status)) return false;
     if (r.sla.isBreached) return false;
     return r.sla.percentRemaining <= threshold;
   });

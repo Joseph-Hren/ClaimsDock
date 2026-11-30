@@ -31,6 +31,8 @@ function StatTile({
   now,
   filterRows,
   emptyLabel,
+  describeRange = true,
+  onShow,
 }: {
   tint: Tint;
   label: string;
@@ -43,9 +45,19 @@ function StatTile({
   /** Takes the currently-selected range so the message can say "today" vs
    *  "in the last 7/30 days" to match — never a fixed string. */
   emptyLabel: (range: StatRange) => string;
+  /** False for the SLA tile: its Today/7d/30d are thresholds on % of each
+   *  claim's SLA window remaining, not time periods (stat-range.ts), so a
+   *  "today"/"in the last 7 days" phrase would be inaccurate there. */
+  describeRange?: boolean;
+  /** Filters the claims table to exactly this tile's claims for the current range. */
+  onShow: (claimIds: string[], label: string) => void;
 }) {
   const [range, setRange] = useState<StatRange>('today');
-  const count = filterRows(rows, range, now).length;
+  const tileRows = filterRows(rows, range, now);
+  const count = tileRows.length;
+  // e.g. "10 claims suspected of fraud today" — reused for the screen-reader
+  // label and, once clicked, the bulk bar's "Showing …" text.
+  const description = `${count} ${label}${describeRange ? ` ${rangeText(range)}` : ''}`;
   return (
     <div className={`${styles.tile} ${styles[tint]}`}>
       {count > 0 ? (
@@ -56,12 +68,38 @@ function StatTile({
       ) : (
         <p className={styles.emptyLabel}>{emptyLabel(range)}</p>
       )}
-      <SlidingToggle options={RANGE_OPTIONS} selected={range} onChange={(id) => setRange(id as StatRange)} size="small" />
+      <div className={styles.controlsRow}>
+        <SlidingToggle options={RANGE_OPTIONS} selected={range} onChange={(id) => setRange(id as StatRange)} size="small" />
+        {/* A <button> styled as text (2026-11-30), so keyboard and
+            screen-reader users get a real control with a full label.
+            Captures this tile's claims at click time; see Dashboard's
+            showTileClaims for the filter rules. */}
+        {count > 0 && (
+          <button
+            type="button"
+            className={styles.showLink}
+            aria-label={`Show ${description}`}
+            onClick={() => onShow(tileRows.map((r) => r.claim.claim_id), description)}
+          >
+            Show
+            {/* Small inline currentColor triangle, per the project's no-icon-library rule. */}
+            <svg className={styles.showCaret} width="5" height="6" viewBox="0 0 5 6" aria-hidden="true">
+              <path d="M0 0 L5 3 L0 6 Z" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-export default function StatTiles({ rows }: { rows: DashboardClaimRow[] }) {
+export default function StatTiles({
+  rows,
+  onShow,
+}: {
+  rows: DashboardClaimRow[];
+  onShow: (claimIds: string[], label: string) => void;
+}) {
   const now = new Date();
   const gridRef = useRef<HTMLDivElement>(null);
   const [gridHeight, setGridHeight] = useState<number | undefined>(undefined);
@@ -89,6 +127,7 @@ export default function StatTiles({ rows }: { rows: DashboardClaimRow[] }) {
           label="claims auto-approved"
           rows={rows}
           now={now}
+          onShow={onShow}
           filterRows={(rows, range, now) => submittedWithinRange(rows, range, now).filter((r) => r.isAutoApproved)}
           emptyLabel={(range) => `No claims auto-approved ${rangeText(range)}`}
         />
@@ -97,6 +136,7 @@ export default function StatTiles({ rows }: { rows: DashboardClaimRow[] }) {
           label="claims flagged"
           rows={rows}
           now={now}
+          onShow={onShow}
           filterRows={(rows, range, now) => submittedWithinRange(rows, range, now).filter((r) => r.status === 'Submitted, flagged')}
           emptyLabel={(range) => `No claims flagged ${rangeText(range)}`}
         />
@@ -105,6 +145,7 @@ export default function StatTiles({ rows }: { rows: DashboardClaimRow[] }) {
           label="claims suspected of fraud"
           rows={rows}
           now={now}
+          onShow={onShow}
           filterRows={(rows, range, now) => submittedWithinRange(rows, range, now).filter((r) => r.category === 'fraud')}
           // "submitted" called out explicitly — claims suspected of fraud can
           // still exist elsewhere in the system even when none were newly
@@ -116,8 +157,10 @@ export default function StatTiles({ rows }: { rows: DashboardClaimRow[] }) {
           label="claims nearing SLA deadline"
           rows={rows}
           now={now}
+          onShow={onShow}
           filterRows={(rows, range) => breachingWithinRange(rows, range)}
-          emptyLabel={(range) => `No claims nearing SLA deadline ${rangeText(range)}`}
+          emptyLabel={() => 'No claims nearing SLA deadline'}
+          describeRange={false}
         />
       </div>
     </div>

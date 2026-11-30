@@ -110,11 +110,16 @@ function SortableHeader({
   );
 }
 
+/** A stat tile's "Show →" filter: the claims it captured and its bar text. */
+export type TileFilter = { id: number; claimIds: Set<string>; label: string };
+
 export default function ClaimsTable({
   rows,
   onOpenClaim,
   selected,
   onSelectedChange,
+  tileFilter,
+  onClearFilter,
   bulkBarState,
   onBulkAction,
 }: {
@@ -125,6 +130,8 @@ export default function ClaimsTable({
    *  ClaimsTable, not just inside it. */
   selected: Set<string>;
   onSelectedChange: (next: Set<string>) => void;
+  tileFilter: TileFilter | null;
+  onClearFilter: () => void;
   bulkBarState: BulkBarState;
   onBulkAction: () => void;
 }) {
@@ -132,6 +139,15 @@ export default function ClaimsTable({
   const [pageSize, setPageSize] = useState(20);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir } | null>(null);
+
+  // Back to page 1 whenever a new tile filter is applied or cleared —
+  // adjusted during render rather than in an effect, so there's no extra
+  // render showing a stale page first.
+  const [seenFilterId, setSeenFilterId] = useState(tileFilter?.id);
+  if (tileFilter?.id !== seenFilterId) {
+    setSeenFilterId(tileFilter?.id);
+    setPage(0);
+  }
 
   function toggleSelected(claimId: string) {
     const next = new Set(selected);
@@ -146,12 +162,13 @@ export default function ClaimsTable({
   }
 
   const filteredRows = useMemo(() => {
+    const base = tileFilter ? rows.filter((r) => tileFilter.claimIds.has(r.claim.claim_id)) : rows;
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
+    if (!q) return base;
+    return base.filter(
       (r) => r.displayNumber.toLowerCase().includes(q) || r.patientName.toLowerCase().includes(q) || r.providerName.toLowerCase().includes(q),
     );
-  }, [rows, query]);
+  }, [rows, query, tileFilter]);
 
   const sortedRows = useMemo(() => {
     if (!sort) return filteredRows;
@@ -170,15 +187,19 @@ export default function ClaimsTable({
   const currentPage = Math.min(page, pageCount - 1);
   const pageRows = sortedRows.slice(currentPage * pageSize, currentPage * pageSize + pageSize);
 
-  const allOnPageSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.claim.claim_id));
-  const someOnPageSelected = pageRows.some((r) => selected.has(r.claim.claim_id));
+  // While a tile filter is active, the header checkbox covers every filtered
+  // claim across pages, not just this page — "select these" should never
+  // quietly miss claims on page 2.
+  const headerRows = tileFilter ? sortedRows : pageRows;
+  const allOnPageSelected = headerRows.length > 0 && headerRows.every((r) => selected.has(r.claim.claim_id));
+  const someOnPageSelected = headerRows.some((r) => selected.has(r.claim.claim_id));
 
   function toggleSelectAllOnPage() {
     const next = new Set(selected);
     if (allOnPageSelected) {
-      pageRows.forEach((r) => next.delete(r.claim.claim_id));
+      headerRows.forEach((r) => next.delete(r.claim.claim_id));
     } else {
-      pageRows.forEach((r) => next.add(r.claim.claim_id));
+      headerRows.forEach((r) => next.add(r.claim.claim_id));
     }
     onSelectedChange(next);
   }
@@ -214,8 +235,17 @@ export default function ClaimsTable({
         </div>
       </div>
 
-      {selected.size > 0 && (
-        <BulkActionBar count={selected.size} state={bulkBarState} onAction={onBulkAction} onCancel={() => onSelectedChange(new Set())} />
+      {(selected.size > 0 || tileFilter) && (
+        <BulkActionBar
+          count={selected.size}
+          filterLabel={tileFilter?.label}
+          state={bulkBarState}
+          onAction={onBulkAction}
+          onCancel={() => {
+            onSelectedChange(new Set());
+            onClearFilter();
+          }}
+        />
       )}
 
       <div className={styles.verticalScroll}>
@@ -225,7 +255,7 @@ export default function ClaimsTable({
           <tr className={styles.headerRow}>
             <th className={styles.checkboxCell}>
               <Checkbox
-                aria-label="Select all claims on this page"
+                aria-label={tileFilter ? 'Select all shown claims' : 'Select all claims on this page'}
                 checked={allOnPageSelected}
                 indeterminate={someOnPageSelected && !allOnPageSelected}
                 onChange={toggleSelectAllOnPage}

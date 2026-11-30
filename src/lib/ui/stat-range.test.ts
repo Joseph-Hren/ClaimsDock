@@ -10,13 +10,14 @@ function fixtureRow(overrides: {
   windowHours?: number;
   percentRemaining?: number;
   isBreached?: boolean;
+  status?: DashboardClaimRow['status'];
 }): DashboardClaimRow {
   const hoursAgo = overrides.hoursAgo ?? 1;
   const submitted = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
   return {
     claim: { submitted_date: submitted } as DashboardClaimRow['claim'],
     isAutoApproved: overrides.isAutoApproved ?? false,
-    status: 'Submitted, no flags',
+    status: overrides.status ?? 'Submitted, no flags',
     category: 'clean',
     sla: {
       windowHours: overrides.windowHours ?? 720,
@@ -84,5 +85,17 @@ describe('breachingWithinRange', () => {
   it('excludes an already-breached claim regardless of range', () => {
     const rows = [fixtureRow({ isBreached: true, percentRemaining: -0.1 })];
     expect(breachingWithinRange(rows, '30d')).toHaveLength(0);
+  });
+
+  it('excludes decided and paused claims, even with almost no SLA time left', () => {
+    for (const status of ['Resolved', 'Denied', 'Recoupment Requested', 'Additional Info Requested'] as const) {
+      expect(breachingWithinRange([fixtureRow({ status, percentRemaining: 0.05 })], 'today')).toHaveLength(0);
+    }
+  });
+
+  it('includes undecided claims, Escalated among them', () => {
+    for (const status of ['Submitted, no flags', 'Submitted, flagged', 'Needs Approval', 'Escalated'] as const) {
+      expect(breachingWithinRange([fixtureRow({ status, percentRemaining: 0.05 })], 'today')).toHaveLength(1);
+    }
   });
 });

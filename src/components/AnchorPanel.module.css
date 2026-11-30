@@ -71,6 +71,16 @@
   border: 0;
 }
 
+/* The invitation above the disclaimer (2026-11-30): primary ink, a step
+   larger, so "you can ask anything" reads first and the disclaimer stays
+   secondary. */
+.intro {
+  font-size: 0.8125rem;
+  color: var(--ink-primary);
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+
 .disclaimer {
   font-size: 0.75rem;
   color: var(--ink-muted);

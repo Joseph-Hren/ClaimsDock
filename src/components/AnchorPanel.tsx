@@ -242,8 +242,10 @@ export default function AnchorPanel({
         <AnchorLogo height={22} shimmer={isLoading} />
         <span className={styles.srOnly}>Anchor</span>
       </h2>
+      <p className={styles.intro}>Ask Anchor anything, about any claim, or the claims process.</p>
       <p className={styles.disclaimer}>
-        Anchor&rsquo;s responses are grounded in plan documents. ClaimsDock recommends verifying before final adjudication.
+        The Anchor AI copilot&rsquo;s responses are grounded in plan documents. ClaimsDock recommends verifying before final
+        adjudication.
       </p>
 
       <div className={styles.inputRow}>

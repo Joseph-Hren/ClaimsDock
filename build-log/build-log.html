@@ -783,6 +783,17 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>Field gets its own header color, plus a duplicated token and a taller claim card</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">tokens.css · Modal.module.css · LoadingScreen — Field's identity, AAA contrast, and a bug that had been live since the first real UI</p>
+            <p>Field's header and footer used the same near-black brown as Ledger's in both modes, so the largest surface on screen didn't change when switching between the two. Field now uses a warm neutral green: <code>#292d1b</code> in light, <code>#212612</code> in dark, updated in Figma first so the design file and the code stay in sync. Because every component reads the one <code>--bg-header</code> token, this was two value changes with no component code touched. In Field dark, the stat tiles' selected toggle pill follows the new color too, since it reads the same token.</p>
+            <p>The header icons and footer text render at 85% opacity, which blends them toward the background, so their real contrast is lower than their token value suggests. On the new green, Field light's text color landed at 6.1:1, short of the 7:1 AAA target for small text. The text and icons already have their own per-style token, <code>--masthead-icon</code>, so the fix was lightening only Field light's value to <code>#ddd4c7</code> (7.4:1), not picking a new header color.</p>
+            <p>A real, long-standing bug surfaced in the same pass: in Field light, the auto-approved stat tile's toggle had no visible background. Each light-mode tile uses two colors, a tile background and a paler tint for the toggle's background, and Field light's green pair held the same value twice, so the toggle disappeared into its tile. The other three tints are each their tile color mixed halfway with white; the green one now follows the same rule (<code>#dff2e4</code>).</p>
+            <p>Two smaller layout changes shipped alongside. The claim card now starts 112px higher, partly over the stat tiles, for more usable height on short viewports, with its bottom edge unchanged and the other overlays untouched. And the loading screen's inline Anchor logo is lifted 3px onto the tagline's baseline, scoped to that one usage rather than the shared logo component.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>
@@ -853,7 +864,7 @@
   <div class="col">
     <p>Living document — updated alongside the build, not after it.</p>
     <p>Source: <a href="https://github.com/Joseph-Hren/ClaimsDock">github.com/Joseph-Hren/ClaimsDock</a></p>
-    <p>Prototype built with Claude Code · this page last updated November 15, 2026.</p>
+    <p>Prototype built with Claude Code · this page last updated November 30, 2026.</p>
   </div>
   </div>
 </footer>

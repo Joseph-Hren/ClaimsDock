@@ -815,6 +815,18 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>SLA shows time left, not a percentage, and a claim due today is always Critical</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">ClaimsTable · ClaimsCard · StatTiles · severity.ts · Anchor's lookup tool — deadlines in the units adjusters actually think in</p>
+            <p>The SLA column showed the share of each claim's deadline window remaining. ClaimsDock has two windows, 30 days for standard claims and 72 hours for urgent ones, so "50% remaining" meant 15 days on one claim and 36 hours on another, and sorting the column put the two side by side. The column now shows time left: days at 48 hours or more, hours below that, "Breached" past the deadline, "Paused" during a missing-information hold, and a dash once a claim is decided. A dash rather than "Resolved," since a denied claim isn't resolved and the Status column already names the outcome. Sorting follows actual time left, so urgent claims rise above standard ones. The claim card gained the same line, with its tier ("2 days left (urgent, 72-hour window)").</p>
+            <p>The "nearing SLA deadline" tile's Today, 7d, and 30d now mean exactly that: due within 48 hours, 7 days, and 30 days. They had been thresholds on the percentage of each window remaining, adopted earlier because 30 days covers nearly every open claim. Labels that say what they mean outweigh a 30-day count that discriminates less, and the tile's description now states its range ("within 7 days").</p>
+            <p>Anchor describes SLA the same way, and its percentage filter became an hours filter. Testing it live caught a wrong answer: asked which claims were due within two days, Anchor listed one that was already five days overdue, because a breached claim has fewer than 48 hours left by definition. "Due within" now excludes breached claims, and a separate overdue filter covers those.</p>
+            <p>The same percentage blind spot affected severity. A $4,200 urgent claim with 9 hours left was High, while high-dollar claims with days to spare were Critical: 13% of a 72-hour window looks the same to a percentage rule as 13% of 30 days. Severity now has one absolute rule: under 24 hours left and still undecided is Critical, whatever the amount. Severity is also recomputed from stored inputs on every page load rather than read from the weekly Pipeline results, so this rule, and any future one, takes effect without re-running the AI.</p>
+            <p>Also shipped: the muted text color in Clinical and Field light modes, which measured 2.7–3.6:1, now meets AA (4.6:1 or better) on every background.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>
@@ -885,7 +897,7 @@
   <div class="col">
     <p>Living document — updated alongside the build, not after it.</p>
     <p>Source: <a href="https://github.com/Joseph-Hren/ClaimsDock">github.com/Joseph-Hren/ClaimsDock</a></p>
-    <p>Prototype built with Claude Code · this page last updated November 30, 2026.</p>
+    <p>Prototype built with Claude Code · this page last updated December 7, 2026.</p>
   </div>
   </div>
 </footer>

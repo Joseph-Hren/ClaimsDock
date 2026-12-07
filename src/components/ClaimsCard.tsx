@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './ClaimsCard.module.css';
 import { useScrollFade } from '../lib/ui/useScrollFade';
 import SlidingToggle from './SlidingToggle';
+import { slaLabel } from '../lib/rules/sla-label';
 import LegendIcon from './LegendIcon';
 import { Button, type ButtonKind } from './Button';
 import { StatusBadge, SeverityBadge, ConfidenceBadge } from './Badge';
@@ -303,6 +304,20 @@ function AuditLogContent({ row, onAddNote }: { row: DashboardClaimRow; onAddNote
   );
 }
 
+/** Same wording as the table's SLA column (lib/rules/sla-label.ts), plus the tier. */
+function SlaValue({ row }: { row: DashboardClaimRow }) {
+  const label = slaLabel(row.status, row.sla);
+  const tier = row.claim.sla_tier === 'urgent' ? 'urgent, 72-hour window' : 'standard, 30-day window';
+  return (
+    <>
+      <span className={label.kind === 'breached' ? styles.slaBreached : undefined} aria-label={label.ariaLabel}>
+        {label.long}
+      </span>{' '}
+      ({tier})
+    </>
+  );
+}
+
 export default function ClaimsCard({
   row,
   onClose,
@@ -426,6 +441,9 @@ export default function ClaimsCard({
         <div>
           <span className={styles.infoLabel}>Inpatient benefit days used:</span> {row.inpatientDaysUsedThisPlanYear} of{' '}
           {row.annualInpatientDayCap}
+        </div>
+        <div>
+          <span className={styles.infoLabel}>SLA:</span> <SlaValue row={row} />
         </div>
       </div>
 

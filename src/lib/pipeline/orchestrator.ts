@@ -12,6 +12,7 @@
 // (Phase 6) can reuse the exact same deterministic logic for a single claim
 // on demand, instead of duplicating it.
 
+import { slaHoursRemaining } from '../rules/sla-label';
 import { generateClaims, getProviderHistory } from '../claims/generate-claims';
 import type { GeneratedClaim } from '../claims/types';
 import { buildClaimNumberRegistry } from '../claims/claim-number';
@@ -113,6 +114,7 @@ export function buildClaimResult(
     billedAmount: claim.total_charge,
     disputedMedicalNecessity: reconciled.disputed_medical_necessity,
     slaPercentRemaining: sla.percentRemaining,
+    slaHoursRemaining: slaHoursRemaining(sla),
   });
   const recommendedAction = lookupAction({
     category: reconciled.proposed_category,

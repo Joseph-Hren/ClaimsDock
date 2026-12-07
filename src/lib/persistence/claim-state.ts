@@ -6,6 +6,7 @@
 // the Pipeline's own output — including its own auto-approval — is
 // authoritative.
 
+import { slaHoursRemaining } from '../rules/sla-label';
 import type { GeneratedClaim } from '../claims/types';
 import type { PipelineClaimResult } from '../pipeline/orchestrator';
 import type { AuditLogEntry } from '../humangate/types';
@@ -40,6 +41,7 @@ export function getCurrentClaimState(
     billedAmount: claim.total_charge,
     disputedMedicalNecessity: pipelineResult.disputed_medical_necessity,
     slaPercentRemaining: sla.percentRemaining,
+    slaHoursRemaining: slaHoursRemaining(sla),
   });
 
   return { status: latest.to_status, severity, auditLog };

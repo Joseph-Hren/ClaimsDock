@@ -4,6 +4,7 @@
 // code, no model call: the Router's job is deciding which claim ID or
 // filter the adjuster means; this just reads the already-computed index.
 
+import { slaHoursRemaining, slaLabel } from '../rules/sla-label';
 import type { ClaimIndex, LookupFilter } from './types';
 import type { Claim } from '../claims/types';
 import { isRecommendationFulfilled } from '../rules/status';
@@ -91,7 +92,7 @@ export function dispatchLookup(
         confidence: result.confidence_tier ?? 'N/A (complex-math)',
         recommended_action: result.recommended_action,
         recommendation_fulfilled: isRecommendationFulfilled(result.recommended_action, result.status),
-        history_note: `Submitted ${claim.submitted_date}; SLA window ${(result.sla.percentRemaining * 100).toFixed(0)}% remaining${result.sla.isBreached ? ' (BREACHED)' : ''}.`,
+        history_note: `Submitted ${claim.submitted_date}; SLA: ${slaLabel(result.status, result.sla).long} (${claim.sla_tier === 'urgent' ? 'urgent, 72-hour window' : 'standard, 30-day window'}).`,
       },
     };
   }
@@ -101,7 +102,8 @@ export function dispatchLookup(
       status, severity, category,
       patient_name, provider_name,
       min_amount, max_amount,
-      max_sla_percent_remaining,
+      max_sla_hours_remaining,
+      sla_breached,
       recommended_action,
     } = input.filter;
     const statusSet = status === undefined ? undefined : Array.isArray(status) ? status : [status];
@@ -115,7 +117,8 @@ export function dispatchLookup(
       if (providerNeedle && !providerName(claim).toLowerCase().includes(providerNeedle)) return false;
       if (min_amount !== undefined && claim.total_charge < min_amount) return false;
       if (max_amount !== undefined && claim.total_charge > max_amount) return false;
-      if (max_sla_percent_remaining !== undefined && result.sla.percentRemaining * 100 > max_sla_percent_remaining) return false;
+      if (max_sla_hours_remaining !== undefined && (result.sla.isBreached || slaHoursRemaining(result.sla) > max_sla_hours_remaining)) return false;
+      if (sla_breached !== undefined && result.sla.isBreached !== sla_breached) return false;
       if (recommended_action && result.recommended_action !== recommended_action) return false;
       return true;
     });

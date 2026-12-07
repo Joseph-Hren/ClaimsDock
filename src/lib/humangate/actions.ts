@@ -13,6 +13,7 @@
 // not here, for exactly that reason (found live, 2026-08-04, as a real
 // Turbopack build failure once a client component needed these functions).
 
+import { slaHoursRemaining } from '../rules/sla-label';
 import type { GeneratedClaim } from '../claims/types';
 import type { PipelineClaimResult } from '../pipeline/orchestrator';
 import { resolveSeverity, type SeverityBand } from '../rules/severity';
@@ -54,6 +55,7 @@ export function submitHumanAction(
     billedAmount: claim.total_charge,
     disputedMedicalNecessity: pipelineResult.disputed_medical_necessity,
     slaPercentRemaining: sla.percentRemaining,
+    slaHoursRemaining: slaHoursRemaining(sla),
   });
 
   const auditEntry: AuditLogEntry = {
@@ -169,6 +171,7 @@ export function submitPostTerminalAction(
     billedAmount: claim.total_charge,
     disputedMedicalNecessity: pipelineResult.disputed_medical_necessity,
     slaPercentRemaining: sla.percentRemaining,
+    slaHoursRemaining: slaHoursRemaining(sla),
   });
 
   const auditEntry: AuditLogEntry = {

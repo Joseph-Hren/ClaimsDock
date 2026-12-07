@@ -8,6 +8,8 @@
 // "Resolved: approved" for the badge label, which the Pipeline's own output
 // has no reason to carry.
 
+import { resolveSeverity } from '../rules/severity';
+import { slaHoursRemaining } from '../rules/sla-label';
 import { generateClaims } from '../claims/generate-claims';
 import { buildClaimNumberRegistry, type ClaimNumberRegistry } from '../claims/claim-number';
 import { getCachedPipelineResults } from '../pipeline/cache';
@@ -100,7 +102,16 @@ export function buildRow(claim: GeneratedClaim, result: PipelineClaimResult, reg
     annualInpatientDayCap: benefitStatus.annualInpatientDayCap,
     status: result.status,
     isAutoApproved,
-    severity: result.severity,
+    // Recomputed here, not read from the stored result (2026-12-07): severity
+    // is deterministic, so a rule change takes effect on the next page load
+    // without re-running the weekly Pipeline. Same inputs the Pipeline used.
+    severity: resolveSeverity({
+      status: result.status,
+      billedAmount: claim.total_charge,
+      disputedMedicalNecessity: result.disputed_medical_necessity,
+      slaPercentRemaining: result.sla.percentRemaining,
+      slaHoursRemaining: slaHoursRemaining(result.sla),
+    }),
     confidence: result.confidence_tier,
     recommendedAction: result.recommended_action,
     sla: result.sla,

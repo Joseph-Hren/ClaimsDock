@@ -12,16 +12,12 @@ import type { DashboardClaimRow } from '../lib/ui/dashboard-rows';
 import type { BulkBarState } from '../lib/ui/bulk-actions';
 import type { ClaimStatus } from '../lib/rules/status';
 import type { SeverityBand } from '../lib/rules/severity';
+import { slaLabel, slaSortValue } from '../lib/rules/sla-label';
 
 function formatAmount(n: number): string {
   return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
-function slaPercentLabel(row: DashboardClaimRow): string {
-  if (row.sla.isBreached) return 'Breached';
-  const pct = Math.round(row.sla.percentRemaining * 100);
-  return `${pct}%`;
-}
 
 // Lifecycle position, not alphabetical — an enum sorted A-Z would be
 // meaningless here (e.g. "Denied" before "Escalated" says nothing real).
@@ -48,8 +44,19 @@ const SORT_VALUE: Record<SortKey, (row: DashboardClaimRow) => number | string> =
   amount: (r) => r.claim.total_charge,
   status: (r) => STATUS_RANK[r.status],
   severity: (r) => SEVERITY_RANK[r.severity],
-  sla: (r) => r.sla.percentRemaining,
+  sla: (r) => slaSortValue(r.status, r.sla),
 };
+
+/** Time left before the SLA deadline (lib/rules/sla-label.ts). " left" hides on narrower screens. */
+function SlaCell({ row }: { row: DashboardClaimRow }) {
+  const label = slaLabel(row.status, row.sla);
+  return (
+    <td className={label.kind === 'breached' ? styles.slaBreached : undefined} aria-label={label.ariaLabel}>
+      {label.text}
+      {label.kind === 'time' && <span className={styles.slaRemainingWord}> left</span>}
+    </td>
+  );
+}
 
 function SortCaret({ direction }: { direction: SortDir | null }) {
   return (
@@ -328,10 +335,7 @@ export default function ClaimsTable({
               <td>
                 <SeverityBadge severity={row.severity} />
               </td>
-              <td className={row.sla.isBreached ? styles.slaBreached : undefined}>
-                {slaPercentLabel(row)}
-                {!row.sla.isBreached && <span className={styles.slaRemainingWord}> remaining</span>}
-              </td>
+              <SlaCell row={row} />
             </tr>
           ))}
         </tbody>

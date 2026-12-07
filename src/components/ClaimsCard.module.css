@@ -252,3 +252,9 @@
   display: flex;
   gap: 10px;
 }
+
+/* SLA line in the info grid: same breached treatment as the table. */
+.slaBreached {
+  color: var(--status-critical-text);
+  font-weight: 600;
+}

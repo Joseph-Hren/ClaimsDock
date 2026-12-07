@@ -1,6 +1,6 @@
 // Severity calculation — project-spec.txt Section 7b. A pure function of
-// dollar amount, disputed medical necessity, and SLA-window percentage
-// remaining. Never a judgment call, never asked of the model, never cached —
+// dollar amount, disputed medical necessity, and SLA time remaining (both
+// the percentage of the window and, since 2026-12-07, absolute hours). Never a judgment call, never asked of the model, never cached —
 // recalculated live every time it's needed (see sla.ts for the same rule).
 
 import type { ClaimStatus } from './status';
@@ -33,6 +33,8 @@ export function computeSeverity(params: {
   billedAmount: number;
   disputedMedicalNecessity: boolean;
   slaPercentRemaining: number; // from sla.ts's computeSlaStatus().percentRemaining
+  /** Hours left before the deadline — sla-label.ts's slaHoursRemaining(). */
+  slaHoursRemaining: number;
 }): SeverityBand {
   let band = baseSeverityBand(params.billedAmount);
 
@@ -45,6 +47,12 @@ export function computeSeverity(params: {
 
   // Deadline breached overrides every other factor.
   if (pct <= 0) return 'Critical';
+
+  // Due within 24 hours is Critical too, whatever the dollar amount
+  // (2026-12-07): it needs action today. The percentage rules below can't
+  // see this — 13% left is 9 hours of an urgent window but 4 days of a
+  // standard one.
+  if (params.slaHoursRemaining < 24) return 'Critical';
 
   if (pct < 0.25) {
     // Escalate to at least High, or to Critical if already High.
@@ -83,6 +91,7 @@ export function resolveSeverity(params: {
   billedAmount: number;
   disputedMedicalNecessity: boolean;
   slaPercentRemaining: number;
+  slaHoursRemaining: number;
 }): SeverityBand {
   if (params.status === 'Resolved' || params.status === 'Denied') {
     return 'Low';
@@ -94,5 +103,6 @@ export function resolveSeverity(params: {
     billedAmount: params.billedAmount,
     disputedMedicalNecessity: params.disputedMedicalNecessity,
     slaPercentRemaining: params.slaPercentRemaining,
+    slaHoursRemaining: params.slaHoursRemaining,
   });
 }

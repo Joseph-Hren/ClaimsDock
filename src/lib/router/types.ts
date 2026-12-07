@@ -61,8 +61,10 @@ export interface LookupFilter {
   min_amount?: number;
   /** Inclusive upper bound on total_charge. */
   max_amount?: number;
-  /** Inclusive upper bound on SLA percent remaining, expressed 0-100 (e.g. 10 for "less than 10% of the SLA window left"). Internally compared against the 0-1 fraction computeSlaStatus produces. */
-  max_sla_percent_remaining?: number;
+  /** Not-yet-breached claims with at most this many hours left before the SLA deadline (e.g. 48 for "due within 2 days"). Breached claims never match — use sla_breached for those. Replaced a percent-of-window filter 2026-12-07, so Anchor and the table describe SLA the same way. */
+  max_sla_hours_remaining?: number;
+  /** true: only claims past their SLA deadline (overdue). false: only claims not yet past it. */
+  sla_breached?: boolean;
   /** Exact match against the claim's recommended_action (e.g. "Deny", "Escalate"). */
   recommended_action?: string;
 }

@@ -36,7 +36,8 @@ const FILTER_SCHEMA = {
     provider_name: { type: 'string', description: 'Substring match against the billing provider\'s name.' },
     min_amount: { type: 'number', description: 'Only claims billed at or above this dollar amount, e.g. 10000 for "over $10,000."' },
     max_amount: { type: 'number', description: 'Only claims billed at or below this dollar amount.' },
-    max_sla_percent_remaining: { type: 'number', description: 'Only claims with this percentage (0-100) or less of their SLA window remaining, e.g. 10 for "less than 10% of the SLA time remaining."' },
+    max_sla_hours_remaining: { type: 'number', description: 'Only claims not yet past their SLA deadline with this many hours or fewer left, e.g. 48 for "due within 2 days", 168 for "due this week". Never includes overdue claims; use sla_breached for those.' },
+    sla_breached: { type: 'boolean', description: 'true: only claims already past their SLA deadline ("overdue", "breached"). false: only claims not yet past it.' },
     recommended_action: { type: 'string', enum: RECOMMENDED_ACTION_VALUES, description: 'Only claims whose recommended action exactly matches, e.g. "Deny."' },
   },
 };
@@ -45,7 +46,7 @@ export const ROUTER_TOOLS = [
   {
     name: 'lookup_claim',
     description:
-      'Look up facts about a specific claim by ID, OR a filtered list of claims matching any combination of status/severity/category/patient/provider/dollar amount/SLA%/recommended action. Use this for "what\'s the status of claim X" (claim_id) as well as broad queries like "show me problem claims," "claims over $10,000," or "claims where the recommended action is Deny" (filter). For a genuinely ambiguous filter term, still call this tool with your best-guess filter — you will state the interpretation and offer alternatives in your final answer, not by withholding the tool call. A filtered result also returns a total dollar amount and a category/status/severity breakdown computed over every match — use those numbers directly for any "how many" or "what\'s the total" question rather than counting or summing the listed matches yourself.',
+      'Look up facts about a specific claim by ID, OR a filtered list of claims matching any combination of status/severity/category/patient/provider/dollar amount/SLA hours left/recommended action. Use this for "what\'s the status of claim X" (claim_id) as well as broad queries like "show me problem claims," "claims over $10,000," or "claims where the recommended action is Deny" (filter). For a genuinely ambiguous filter term, still call this tool with your best-guess filter — you will state the interpretation and offer alternatives in your final answer, not by withholding the tool call. A filtered result also returns a total dollar amount and a category/status/severity breakdown computed over every match — use those numbers directly for any "how many" or "what\'s the total" question rather than counting or summing the listed matches yourself.',
     input_schema: {
       type: 'object' as const,
       properties: {

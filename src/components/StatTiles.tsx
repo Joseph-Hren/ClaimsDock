@@ -16,6 +16,13 @@ const RANGE_OPTIONS = [
 // empty-state message — "No claims flagged today" vs "...in the last 7
 // days" vs "...in the last 30 days", so the message never says "today"
 // while a longer range is actually selected.
+/** The SLA tile's range reads "how soon", not "how recently". */
+function slaRangeText(range: StatRange): string {
+  if (range === 'today') return 'within 48 hours';
+  if (range === '7d') return 'within 7 days';
+  return 'within 30 days';
+}
+
 function rangeText(range: StatRange): string {
   if (range === 'today') return 'today';
   if (range === '7d') return 'in the last 7 days';
@@ -31,7 +38,7 @@ function StatTile({
   now,
   filterRows,
   emptyLabel,
-  describeRange = true,
+  rangePhrase = rangeText,
   onShow,
 }: {
   tint: Tint;
@@ -45,10 +52,9 @@ function StatTile({
   /** Takes the currently-selected range so the message can say "today" vs
    *  "in the last 7/30 days" to match — never a fixed string. */
   emptyLabel: (range: StatRange) => string;
-  /** False for the SLA tile: its Today/7d/30d are thresholds on % of each
-   *  claim's SLA window remaining, not time periods (stat-range.ts), so a
-   *  "today"/"in the last 7 days" phrase would be inaccurate there. */
-  describeRange?: boolean;
+  /** How the range reads in the description: "today" / "in the last 7
+   *  days" by default; the SLA tile says "within 48 hours" / "within 7 days". */
+  rangePhrase?: (range: StatRange) => string;
   /** Filters the claims table to exactly this tile's claims for the current range. */
   onShow: (claimIds: string[], label: string) => void;
 }) {
@@ -57,7 +63,7 @@ function StatTile({
   const count = tileRows.length;
   // e.g. "10 claims suspected of fraud today" — reused for the screen-reader
   // label and, once clicked, the bulk bar's "Showing …" text.
-  const description = `${count} ${label}${describeRange ? ` ${rangeText(range)}` : ''}`;
+  const description = `${count} ${label} ${rangePhrase(range)}`;
   return (
     <div className={`${styles.tile} ${styles[tint]}`}>
       {count > 0 ? (
@@ -159,8 +165,8 @@ export default function StatTiles({
           now={now}
           onShow={onShow}
           filterRows={(rows, range) => breachingWithinRange(rows, range)}
-          emptyLabel={() => 'No claims nearing SLA deadline'}
-          describeRange={false}
+          emptyLabel={(range) => `No claims due ${slaRangeText(range)}`}
+          rangePhrase={slaRangeText}
         />
       </div>
     </div>

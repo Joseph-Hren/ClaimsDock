@@ -8,6 +8,7 @@ function fixtureRow(overrides: {
   hoursAgo?: number;
   isAutoApproved?: boolean;
   windowHours?: number;
+  hoursLeft?: number;
   percentRemaining?: number;
   isBreached?: boolean;
   status?: DashboardClaimRow['status'];
@@ -21,7 +22,7 @@ function fixtureRow(overrides: {
     category: 'clean',
     sla: {
       windowHours: overrides.windowHours ?? 720,
-      activeElapsedHours: 0,
+      activeElapsedHours: (overrides.windowHours ?? 720) - (overrides.hoursLeft ?? overrides.windowHours ?? 720),
       percentRemaining: overrides.percentRemaining ?? 1,
       isBreached: overrides.isBreached ?? false,
     },
@@ -49,53 +50,48 @@ describe('submittedWithinRange', () => {
 });
 
 describe('breachingWithinRange', () => {
-  // Percent-of-window-remaining thresholds (Today <=15%, 7d <=40%, 30d <=70%) — judges an urgent-tier claim (72-hour
-  // window) and a standard-tier claim (720-hour window) on the same relative scale, found live 2026-08-06 to matter:
-  // an absolute-hours cutoff made "30d" almost indistinguishable from "hasn't breached yet," since 720 hours IS the
-  // entire standard-tier window.
+  // Time left before the deadline (2026-12-07): Today <= 48 hours, 7d <= 7 days, 30d <= 30 days.
 
-  it('includes a claim at 10% remaining under "today" (and 7d, and 30d)', () => {
-    const rows = [fixtureRow({ percentRemaining: 0.1 })];
+  it('includes a claim due in 30 hours under "today" (and 7d, and 30d)', () => {
+    const rows = [fixtureRow({ hoursLeft: 30 })];
     expect(breachingWithinRange(rows, 'today')).toHaveLength(1);
     expect(breachingWithinRange(rows, '7d')).toHaveLength(1);
     expect(breachingWithinRange(rows, '30d')).toHaveLength(1);
   });
 
-  it('excludes a claim at 25% remaining from "today" but includes it in "7d" and "30d"', () => {
-    const rows = [fixtureRow({ percentRemaining: 0.25 })];
+  it('excludes a claim due in 3 days from "today" but includes it in "7d" and "30d"', () => {
+    const rows = [fixtureRow({ hoursLeft: 72 })];
     expect(breachingWithinRange(rows, 'today')).toHaveLength(0);
     expect(breachingWithinRange(rows, '7d')).toHaveLength(1);
     expect(breachingWithinRange(rows, '30d')).toHaveLength(1);
   });
 
-  it('excludes a claim at 55% remaining from "today" and "7d" but includes it in "30d"', () => {
-    const rows = [fixtureRow({ percentRemaining: 0.55 })];
+  it('excludes a claim due in 20 days from "today" and "7d" but includes it in "30d"', () => {
+    const rows = [fixtureRow({ hoursLeft: 480 })];
     expect(breachingWithinRange(rows, 'today')).toHaveLength(0);
     expect(breachingWithinRange(rows, '7d')).toHaveLength(0);
     expect(breachingWithinRange(rows, '30d')).toHaveLength(1);
   });
 
-  it('excludes a claim at 85% remaining from all three ranges — plenty of runway left, not "nearing" anything', () => {
-    const rows = [fixtureRow({ percentRemaining: 0.85 })];
-    expect(breachingWithinRange(rows, 'today')).toHaveLength(0);
-    expect(breachingWithinRange(rows, '7d')).toHaveLength(0);
-    expect(breachingWithinRange(rows, '30d')).toHaveLength(0);
+  it('judges an urgent claim by its hours, not its share of the window', () => {
+    // 36 of 72 hours left is 50% of the window, but due within 48 hours.
+    expect(breachingWithinRange([fixtureRow({ windowHours: 72, hoursLeft: 36 })], 'today')).toHaveLength(1);
   });
 
   it('excludes an already-breached claim regardless of range', () => {
-    const rows = [fixtureRow({ isBreached: true, percentRemaining: -0.1 })];
+    const rows = [fixtureRow({ isBreached: true, hoursLeft: -5 })];
     expect(breachingWithinRange(rows, '30d')).toHaveLength(0);
   });
 
   it('excludes decided and paused claims, even with almost no SLA time left', () => {
     for (const status of ['Resolved', 'Denied', 'Recoupment Requested', 'Additional Info Requested'] as const) {
-      expect(breachingWithinRange([fixtureRow({ status, percentRemaining: 0.05 })], 'today')).toHaveLength(0);
+      expect(breachingWithinRange([fixtureRow({ status, hoursLeft: 10 })], 'today')).toHaveLength(0);
     }
   });
 
   it('includes undecided claims, Escalated among them', () => {
     for (const status of ['Submitted, no flags', 'Submitted, flagged', 'Needs Approval', 'Escalated'] as const) {
-      expect(breachingWithinRange([fixtureRow({ status, percentRemaining: 0.05 })], 'today')).toHaveLength(1);
+      expect(breachingWithinRange([fixtureRow({ status, hoursLeft: 10 })], 'today')).toHaveLength(1);
     }
   });
 });

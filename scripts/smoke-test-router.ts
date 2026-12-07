@@ -11,7 +11,7 @@
 // misclassification), plus the ambiguous-query fallback and an out-of-scope
 // request — not just happy path. Extended 2026-08-02 ("Anchor fixes 1") with
 // cases for the new lookup_claim filter dimensions (patient/provider name,
-// dollar amount, SLA%, recommended action), aggregate questions, bulk
+// dollar amount, SLA hours left, recommended action), aggregate questions, bulk
 // recommend_action drafting, cross-tool chaining, and the analyze_claim
 // round-budget behavior.
 //
@@ -108,8 +108,8 @@ const CASES: TestCase[] = [
     question: () => 'Show me claims over $10,000.',
   },
   {
-    label: 'New filter — SLA percent remaining threshold',
-    question: () => 'Show me claims with less than 10% of their SLA time remaining.',
+    label: 'New filter — SLA hours remaining threshold',
+    question: () => 'Show me claims due within the next 2 days.',
   },
   {
     label: 'New filter — recommended_action',

@@ -3,7 +3,14 @@
 import styles from './Masthead.module.css';
 import { AccountIcon, SettingsSlidersIcon, DiagramIcon } from './ChromeIcons';
 
-export default function Masthead({ onOpenSettings }: { onOpenSettings: () => void }) {
+export default function Masthead({
+  onOpenSettings,
+  onOpenFeedback,
+}: {
+  onOpenSettings: () => void;
+  /** Study URLs only (/adjuster, /investigator) — omitted on /, so the link never renders there. */
+  onOpenFeedback?: () => void;
+}) {
   return (
     <header className={styles.masthead}>
       {/* The visible logo is an image, not text, so the page has no real
@@ -16,6 +23,11 @@ export default function Masthead({ onOpenSettings }: { onOpenSettings: () => voi
           logo asset covers every case; nothing to swap on style change. */}
       <img src="/claimsdock-logo.svg" alt="ClaimsDock" className={styles.logo} />
       <div className={styles.icons}>
+        {onOpenFeedback && (
+          <button className={styles.feedbackLink} onClick={onOpenFeedback}>
+            Feedback
+          </button>
+        )}
         {/* All three icons duplicate the same behavior on purpose — each
             opens Settings, same as the account/settings pair already did. */}
         <button className={styles.iconButton} aria-label="Account" onClick={onOpenSettings}>

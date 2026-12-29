@@ -827,6 +827,17 @@
           </div>
         </li>
 
+        <li>
+          <div class="session">
+            <div class="session-head"><h3>Practitioner study: two study links, a feedback form, and a private results page</h3><span class="pill pill--done">Done</span></div>
+            <p class="session-summary">/adjuster · /investigator · StudyOverlay · FeedbackForm · /api/feedback · /results — putting ClaimsDock in front of working claims adjusters and fraud investigators</p>
+            <p>ClaimsDock now has two study links, one for claims adjusters and one for fraud investigators. Each opens the full app with a short welcome: who built it, what it's exploring, and a five-step walkthrough that points the tester at one specific claim, asks them to take whatever action they judge right, and invites them to use Anchor along the way. A Feedback link in the header opens the form, with the walkthrough one toggle away. The two links are identical apart from the assigned claim, so the two groups' answers compare directly.</p>
+            <p>The form asks only what the app can't observe. During the visit, ClaimsDock quietly records which claims were opened, every action taken alongside what ClaimsDock recommended at that moment, and each question asked of Anchor along with its answer. The form reads that log and branches on it: a tester who never opened their claim is asked whether they found it; one who opened it but didn't act is asked what stopped them; one who agreed is asked what they checked; one who disagreed is asked what made the difference. Beyond that, a single trust question, one open question, and an optional email. Every question that wasn't essential was cut, since each one costs responses. The form states plainly that the visit's activity is included and how name and email are used.</p>
+            <p>The adjuster's claim had to reliably need a decision. The weekly results from every stored run showed that a clean claim's route depends on the model's confidence that week. The first pick, a routine office visit, landed in Needs Approval in only 3 of 9 runs, so the study switched to a coordination-of-benefits claim that landed there in all 9: the second insurer's share is confirmed, ClaimsDock does the arithmetic, and the tester decides whether to trust it. If it ever lands elsewhere, the study automatically assigns the lowest-numbered claim awaiting approval that week, so every tester in a given week gets the same claim and it always needs a decision. The response records when that happens. The investigator's claim is authored fraud and holds steady.</p>
+            <p>Responses are saved to the same private Blob store as the weekly Pipeline results, one file each, in a per-environment folder so test submissions never mix with real ones. The server trusts nothing from the browser as-is: it drops unknown fields, caps lengths, recomputes the visit summary from the activity log, and sets the id and timestamp itself. Results live on a private page behind an access key, entered once per browser and then remembered in a secure cookie, so the key never appears in a URL. The page reads from summary to detail: outcomes and trust at a glance, written answers grouped by question, then each response with its full visit timeline, Anchor exchanges, and any denial justification. It also offers a JSON download and deletion with an in-page confirmation, so anyone who asks can have their response removed.</p>
+          </div>
+        </li>
+
       </ol>
     </div>
   </section>
@@ -897,7 +908,7 @@
   <div class="col">
     <p>Living document — updated alongside the build, not after it.</p>
     <p>Source: <a href="https://github.com/Joseph-Hren/ClaimsDock">github.com/Joseph-Hren/ClaimsDock</a></p>
-    <p>Prototype built with Claude Code · this page last updated December 7, 2026.</p>
+    <p>Prototype built with Claude Code · this page last updated December 29, 2026.</p>
   </div>
   </div>
 </footer>

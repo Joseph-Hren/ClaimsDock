@@ -1,0 +1,178 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sectionTitle {
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.recap {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.recapList {
+  margin: -4px 0 0;
+  padding-left: 1.25em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.label {
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+  background: var(--bg-field);
+  color: var(--ink-primary);
+}
+textarea.input {
+  resize: vertical;
+}
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.inputError {
+  border-color: var(--status-critical-text);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--status-critical-text);
+}
+
+/* Choice buttons — native radios underneath, visually hidden. */
+.choices {
+  display: flex;
+  gap: 6px;
+}
+.choicesWrap {
+  flex-wrap: wrap;
+}
+.choices:not(.choicesWrap) .choice {
+  flex: 1;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-field);
+  color: var(--ink-primary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.choice:hover {
+  border-color: var(--accent);
+}
+.choice:has(.choiceInput:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.choiceSelected,
+.choiceSelected:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.choiceInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.disclosure {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.thanks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.thanksTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.thanksText {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.link {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 560px) {
+  .choices:not(.choicesWrap) {
+    flex-wrap: wrap;
+  }
+}

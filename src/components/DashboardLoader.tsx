@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Dashboard from './Dashboard';
 import LoadingScreen from './LoadingScreen';
 import type { DashboardClaimRow } from '../lib/ui/dashboard-rows';
+import type { StudyRole } from '../lib/study/study-role';
 
 // Real progressive-loading wiring (2026-08-10) — replaces page.tsx's old
 // single blocking await of buildDashboardRows(). Polls /api/pipeline/progress
@@ -21,7 +22,7 @@ interface ProgressResponse {
   isComplete: boolean;
 }
 
-export default function DashboardLoader() {
+export default function DashboardLoader({ study }: { study?: StudyRole } = {}) {
   const [rows, setRows] = useState<DashboardClaimRow[]>([]);
   const [isComplete, setIsComplete] = useState(false);
 
@@ -59,5 +60,5 @@ export default function DashboardLoader() {
     return <LoadingScreen />;
   }
 
-  return <Dashboard rows={rows} isComplete={isComplete} />;
+  return <Dashboard rows={rows} isComplete={isComplete} study={study} />;
 }

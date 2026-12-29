@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Study URL misspelling (2026-12-01) — the invite says /adjuster.
+  async redirects() {
+    return [{ source: '/adjustor', destination: '/adjuster', permanent: false }];
+  },
   // @huggingface/transformers loads onnxruntime-node's native shared library
   // (libonnxruntime.so.1) dynamically at runtime, not via a static import —
   // Next.js's automatic file tracing doesn't reliably catch that, so the

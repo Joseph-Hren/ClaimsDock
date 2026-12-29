@@ -60,6 +60,7 @@ export default function AnchorPanel({
   onOpenCard,
   onSelectClaims,
   provider,
+  onExchange,
 }: {
   providerNames: string[];
   rows: DashboardClaimRow[];
@@ -80,6 +81,8 @@ export default function AnchorPanel({
   /** Which model answers Anchor's questions — set via the Settings panel's
    *  toggle (Phase 13 Pass B), lifted to Dashboard.tsx and persisted there. */
   provider: ModelProvider;
+  /** Study URLs only: each question, its answer, and the claims it cited, for the visit's activity log. */
+  onExchange?: (exchange: { question: string; answer: string; cited: string[] }) => void;
 }) {
   const [input, setInput] = useState('');
   // The draw is genuinely random (Math.random()), so it can only happen
@@ -185,6 +188,7 @@ export default function AnchorPanel({
         toolCalls,
       };
       setHistory((prev) => [exchange, ...prev]);
+      onExchange?.({ question: trimmed, answer: data.answer, cited: extractCitedClaimIds(toolCalls) });
       // select_claims's result is the exact same shape lookup_claim's own
       // filtered results already are — extractCitedClaimIds already knows
       // how to read matches[].claim_id out of it, so reused here rather than

@@ -27,7 +27,26 @@
 
 .icons {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+/* Study URLs only. Full opacity, unlike the icons' 0.85, so the text keeps
+   --masthead-icon's AAA contrast against the header in every style. */
+.feedbackLink {
+  margin-right: 8px;
+  padding: 4px 2px;
+  font-size: 0.875rem;
+  color: var(--masthead-icon);
+  border-radius: var(--radius-sm, 4px);
+}
+.feedbackLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.feedbackLink:focus-visible {
+  outline: 2px solid var(--masthead-icon);
+  outline-offset: 2px;
 }
 
 .iconButton {

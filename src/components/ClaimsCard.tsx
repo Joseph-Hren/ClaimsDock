@@ -323,8 +323,11 @@ export default function ClaimsCard({
   onClose,
   onRequestAction,
   onOpenLinkedClaim,
+  onViewChange,
 }: {
   row: DashboardClaimRow;
+  /** Study URLs only: reports view switches to the visit's activity log. */
+  onViewChange?: (view: string) => void;
   onClose: () => void;
   onRequestAction: (action: Exclude<HumanActionType, 'approve_with_edit'> | PostTerminalAction | 'note') => void;
   onOpenLinkedClaim: (claimId: string) => void;
@@ -447,7 +450,11 @@ export default function ClaimsCard({
         </div>
       </div>
 
-      <SlidingToggle options={VIEW_OPTIONS} selected={view} onChange={(id) => setView(id as ViewId)} />
+      <SlidingToggle options={VIEW_OPTIONS} selected={view} onChange={(id) => {
+          setView(id as ViewId);
+          onViewChange?.(id);
+        }}
+      />
 
       <div ref={scrollRef} className={`${styles.scrollBody} ${moreBelow ? styles.fadeBottom : ''}`}>
       <div className={styles.divider} />

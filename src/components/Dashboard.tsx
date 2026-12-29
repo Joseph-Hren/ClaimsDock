@@ -11,6 +11,11 @@ import ClaimsTable from './ClaimsTable';
 import ClaimsCard from './ClaimsCard';
 import ActionConfirmOverlay from './ActionConfirmOverlay';
 import WorkflowDiagramModal from './WorkflowDiagramModal';
+import StudyOverlay, { type StudyOverlayKind } from './StudyOverlay';
+import type { StudyRole } from '../lib/study/study-role';
+import { STUDY_CONTENT } from '../lib/study/study-content';
+import { pickAssignedClaim } from '../lib/study/assigned-claim';
+import { logActivity, startVisit, type NewActivityEvent } from '../lib/study/activity-log';
 import { Shade, ModalLayer } from './Modal';
 import SettingsPanel, { type AppearanceStyle, type AppearanceTheme } from './SettingsPanel';
 import AnchorPanel from './AnchorPanel';
@@ -57,7 +62,43 @@ const FADE_OUT_MS = 320;
 // undo affordance on every action's confirm screen.
 const GRACE_WINDOW_MS = 4200;
 
-export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRow[]; isComplete: boolean }) {
+export default function Dashboard({
+  rows,
+  isComplete,
+  study,
+}: {
+  rows: DashboardClaimRow[];
+  isComplete: boolean;
+  /** Set on /adjuster and /investigator only (see CLAUDE-feedback.md). */
+  study?: StudyRole;
+}) {
+  // Study overlays (2026-12-01). Dashboard only mounts once rows exist
+  // (DashboardLoader shows the loading screen until then), so the welcome
+  // overlay appears after the app loads — on every visit, by design.
+  const [studyOverlay, setStudyOverlay] = useState<StudyOverlayKind | null>(study ? 'welcome' : null);
+  // Last kind shown, kept through the fade-out so the closing overlay
+  // doesn't swap content mid-animation.
+  const [shownStudyOverlay, setShownStudyOverlay] = useState<StudyOverlayKind>('welcome');
+  if (studyOverlay && studyOverlay !== shownStudyOverlay) setShownStudyOverlay(studyOverlay);
+  const studyAnim = useExitAnimation(studyOverlay !== null, FADE_OUT_MS);
+  const studyContent = study ? STUDY_CONTENT[study] : null;
+  const assignedClaim = useMemo(() => (studyContent ? pickAssignedClaim(studyContent, rows) : null), [studyContent, rows]);
+  useEffect(() => {
+    if (!studyOverlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStudyOverlay(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [studyOverlay]);
+  useEffect(() => {
+    if (study) startVisit(study);
+  }, [study]);
+  /** Study URLs only: records to the visit's activity log (lib/study/activity-log.ts). */
+  function track(event: NewActivityEvent) {
+    if (study) logActivity(study, event);
+  }
+
   // Read once, lazily — SSR has no localStorage (window is undefined there),
   // so the initial server render always uses the default; the client's own
   // first render reads the real saved value. No effect needed: nothing here
@@ -151,6 +192,24 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
     setModal({ layer: 'overlay', claimId: first.claimId, action: first.action });
   }
 
+  // Every committed action goes through here, so the study log also gets
+  // ClaimsDock's recommendation at that moment (the audit log doesn't keep it).
+  function recordAuditEntry(entry: AuditLogEntry) {
+    appendAuditEntry(entry);
+    if (!study) return;
+    const row = rows.find((r) => r.claim.claim_id === entry.claim_id);
+    track({
+      type: 'action',
+      claim: row?.displayNumber ?? 'unknown',
+      action: entry.action,
+      recommended: row?.recommendedAction ?? 'unknown',
+      fromStatus: entry.from_status,
+      toStatus: entry.to_status,
+      note: entry.reason,
+      denial: entry.denialDetail ? { ...entry.denialDetail } : undefined,
+    });
+  }
+
   function stagePending(claimId: string, result: { status: ClaimStatus; severity: SeverityBand; auditEntry: AuditLogEntry }) {
     // A bulk-queue step commits immediately, no grace window — the adjuster
     // already made one explicit, deliberate choice by starting the queue, so
@@ -159,7 +218,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
     // net (2026-08-07). Same commit shape runInstantBulkAction already uses.
     // Single-claim actions (queueRef null) keep the full grace window below.
     if (queueRef.current !== null) {
-      appendAuditEntry(result.auditEntry);
+      recordAuditEntry(result.auditEntry);
       setRefreshKey((k) => k + 1);
       finishOverlayAction(claimId);
       return;
@@ -208,7 +267,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
     if (pendingTimer.current) clearTimeout(pendingTimer.current);
     pendingTimer.current = null;
     const current = pendingRef.current;
-    if (current) appendAuditEntry(current.entry);
+    if (current) recordAuditEntry(current.entry);
     setPending(null);
     setRefreshKey((k) => k + 1);
     finishOverlayAction(current?.claimId);
@@ -261,6 +320,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   const [denyFormRaised, setDenyFormRaised] = useState(false);
   function showTileClaims(claimIds: string[], label: string) {
     setSelectedClaimIds(new Set());
+    track({ type: 'tile_show', label });
     setTileFilter((prev) => ({ id: (prev?.id ?? 0) + 1, claimIds: new Set(claimIds), label }));
   }
 
@@ -275,7 +335,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
         claimId: row.claim.claim_id,
         action,
       });
-      appendAuditEntry(result.auditEntry);
+      recordAuditEntry(result.auditEntry);
     }
     setRefreshKey((k) => k + 1);
     setSelectedClaimIds(new Set());
@@ -296,11 +356,13 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   // state to revert on Cancel, since there's nothing left uncommitted.
   function changeStyle(next: AppearanceStyle) {
     setStyle(next);
+    track({ type: 'appearance', style: next });
     document.documentElement.setAttribute('data-style', next);
     localStorage.setItem(STYLE_KEY, next);
   }
   function changeTheme(next: AppearanceTheme) {
     setTheme(next);
+    track({ type: 'appearance', theme: next });
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem(THEME_KEY, next);
   }
@@ -312,6 +374,21 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
   const cardVisible = modal.layer === 'card' || modal.layer === 'overlay';
   const overlayVisible = modal.layer === 'overlay';
   const shadeVisible = modal.layer !== 'none' || switchingCard;
+
+  // Study log: which claim card is open, and for how long.
+  const openCardClaimId = modal.layer === 'none' ? null : modal.claimId;
+  const openCardRef = useRef<{ claim: string; since: number } | null>(null);
+  useEffect(() => {
+    if (!study) return;
+    const display = openCardClaimId ? (rows.find((r) => r.claim.claim_id === openCardClaimId)?.displayNumber ?? null) : null;
+    const prev = openCardRef.current;
+    if (prev?.claim === display) return;
+    if (prev) {
+      logActivity(study, { type: 'card_close', claim: prev.claim, seconds: Math.round((Date.now() - prev.since) / 1000) });
+    }
+    openCardRef.current = display ? { claim: display, since: Date.now() } : null;
+    if (display) logActivity(study, { type: 'card_open', claim: display });
+  }, [openCardClaimId, rows, study]);
 
   const cardAnim = useExitAnimation(cardVisible, FADE_OUT_MS);
   const overlayAnim = useExitAnimation(overlayVisible, FADE_OUT_MS);
@@ -391,7 +468,18 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
 
   return (
     <div className={styles.page}>
-      <Masthead onOpenSettings={() => setSettingsOpen((o) => !o)} />
+      <Masthead
+        onOpenSettings={() => setSettingsOpen((o) => !o)}
+        onOpenFeedback={
+          study
+            ? () => {
+                setSettingsOpen(false);
+                setStudyOverlay('feedback');
+                track({ type: 'feedback_opened' });
+              }
+            : undefined
+        }
+      />
       {toastKind && <LoadingToast kind={toastKind} onDismissed={() => setToastKind(null)} />}
       <SettingsPanel
         open={settingsOpen}
@@ -450,6 +538,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
                   onClose={closeAll}
                   onRequestAction={(action) => setModal({ layer: 'overlay', claimId: activeRow.claim.claim_id, action })}
                   onOpenLinkedClaim={openLinkedClaim}
+                  onViewChange={(view) => track({ type: 'card_view', claim: activeRow.displayNumber, view })}
                 />
               </ModalLayer>
             )}
@@ -497,6 +586,7 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
             setTileFilter(null);
           }}
           provider={provider}
+          onExchange={study ? (exchange) => track({ type: 'anchor', ...exchange }) : undefined}
         />
       </div>
 
@@ -510,6 +600,23 @@ export default function Dashboard({ rows, isComplete }: { rows: DashboardClaimRo
         </div>
       )}
       {diagramAnim.mounted && <WorkflowDiagramModal onClose={() => setDiagramOpen(false)} closing={diagramAnim.closing} />}
+
+      {/* Study overlays — page-level, same tier as the diagram above. */}
+      {studyAnim.mounted && (
+        <div className={styles.fullPageShadeWrap}>
+          <Shade z={100} closing={studyAnim.closing} onClick={() => setStudyOverlay(null)} />
+        </div>
+      )}
+      {studyAnim.mounted && (
+        <StudyOverlay
+          key={shownStudyOverlay}
+          kind={shownStudyOverlay}
+          role={study!}
+          assigned={assignedClaim!}
+          onClose={() => setStudyOverlay(null)}
+          closing={studyAnim.closing}
+        />
+      )}
 
       <Footer onOpenDiagram={() => setDiagramOpen(true)} />
     </div>
